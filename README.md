@@ -32,14 +32,13 @@ Built:
   - Ranks a window by how many independent methods agree and how rare that is for the same native over a long span, not by adding up points
   - Shows strength and easy or difficult tone separately, and how far the result holds if the birth time is some minutes out
 - Life event check: enter past events, fix the rules first, then compare hits with random dates; the result is shown even when it is no better than chance
-- Keywords and synthesis for the natal chart and for moving wheels, in English and French
+- Keywords and synthesis for the natal chart and for moving wheels
   - All texts and keywords are original; none come from Mastro
   - Keywords are rated by how unlikely it is to meet them that often, given how common they are in our texts, and similar words are grouped beneath the strongest
   - Click a keyword for its signature (the factors that contain it), or a factor for its keywords
 - Phrase editor: replace any text or its keywords, and restore the standard ones
 - Backup and restore of preferences and own texts (charts are not included)
 - Keyboard shortcuts: press `?` for the list
-- Interface in English or French; long notes and some messages stay in English
 - No forecast of death, illness, or medical, legal or financial outcomes
 
 ## Accuracy

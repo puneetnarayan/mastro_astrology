@@ -110,7 +110,7 @@ export function MethodOptions({ s, set }: { s: Settings; set: (p: Partial<Settin
 function PlaceRow({ title, value, none, onPick }: { title: string; value: Place; none?: { label: string; on: boolean; pick: () => void }; onPick: (p: Place) => void }) {
   const [text, setText] = useState('');
   return (
-    <fieldset className="placerow"><legend>{title}</legend><p data-raw>{placeText(value)}</p>
+    <fieldset className="placerow"><legend>{title}</legend><p>{placeText(value)}</p>
       <PlaceInput value={text} onType={setText} onPick={(c) => { setText(''); onPick({ place: cityName(c).slice(0, 120), tz: c.tz, lat: c.lat, lon: c.lon }); }} none="No match" />
       {none && !none.on && <button className="btn small" onClick={none.pick}>{none.label}</button>}</fieldset>
   );
@@ -131,11 +131,11 @@ function Places({ s, set, birth, when, setWhen, relocate, setRelocate, onClose }
 function PickChart({ dbs, session, onPick, onClose }: { dbs: ChartDb[]; session: Draft[]; onPick: (c: { name: string; birth: Birth }) => void; onClose: () => void }) {
   const [db, setDb] = useState(dbs.find((d) => d.count > 0)?.id ?? dbs[0].id), [q, setQ] = useState(''), [list, setList] = useState<SavedChart[] | null>(null), [error, setError] = useState('');
   useEffect(() => { let on = true; setList(null); api<SavedChart[]>(`/api/charts?database=${db}`).then((r) => on && setList(r)).catch((e) => on && setError(e.message)); return () => { on = false; }; }, [db]);
-  const row = (c: Draft, i: number) => <li key={c.id ?? `s${i}`}><button className="link" onClick={() => onPick(c)} data-raw>{c.name}</button> <small>{fmtDate(c.birth.year, c.birth.month, c.birth.day)}</small></li>;
+  const row = (c: Draft, i: number) => <li key={c.id ?? `s${i}`}><button className="link" onClick={() => onPick(c)}>{c.name}</button> <small>{fmtDate(c.birth.year, c.birth.month, c.birth.day)}</small></li>;
   const shown = list?.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <Dialog title="Compare with a chart" onClose={onClose}>
-      <div className="bar"><select aria-label="Database" value={db} onChange={(e) => setDb(e.target.value)}>{dbs.map((d) => <option key={d.id} value={d.id} data-raw>{d.name} ({d.count})</option>)}</select><input className="grow" aria-label="Filter by name" placeholder="Filter by name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="bar"><select aria-label="Database" value={db} onChange={(e) => setDb(e.target.value)}>{dbs.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.count})</option>)}</select><input className="grow" aria-label="Filter by name" placeholder="Filter by name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       {error && <p className="err">{error}</p>}
       <ul className="picks">{shown?.map(row)}</ul>{shown?.length === 0 && <p className="empty">No charts here.</p>}
       {session.some((c) => !c.id) && <><h3>Not saved, from this session</h3><ul className="picks">{session.filter((c) => !c.id).map(row)}</ul></>}

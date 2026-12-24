@@ -31,7 +31,7 @@ export function PlaceInput({ value, onType, onPick, none }: { value: string; onT
           if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setCities(null); }
         }} /></label>
       {cities && <ul id="cities" role="listbox">{cities.length === 0 && <li className="none">{none}</li>}
-        {cities.map((c, i) => <li key={i} role="option" data-raw aria-selected={i === active} onMouseDown={(e) => { e.preventDefault(); pick(c); }}><b>{c.name}</b> {[c.region, c.country].filter(Boolean).join(', ')}<small>{coord(c.lat, 'N', 'S')} {coord(c.lon, 'E', 'W')}</small></li>)}</ul>}
+        {cities.map((c, i) => <li key={i} role="option" aria-selected={i === active} onMouseDown={(e) => { e.preventDefault(); pick(c); }}><b>{c.name}</b> {[c.region, c.country].filter(Boolean).join(', ')}<small>{coord(c.lat, 'N', 'S')} {coord(c.lon, 'E', 'W')}</small></li>)}</ul>}
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { curveRunSchema, type CurveRun } from '../astro/curves';
 import { QUESTION_KEYS, type QuestionKey } from '../astro/questions';
 import { DEFAULT_SETTINGS, birthSchema, momentSchema, placeSchema, ringsSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
-import { LANGS, type Lang } from '../interpret/corpus';
 import { validKey, type Phrase } from '../interpret/engine';
 import { pool, query } from './db';
 import { HttpError } from './http';
@@ -75,12 +74,12 @@ export async function insertLife(e: z.infer<typeof lifeInput>) {
 }
 export const deleteLife = async (id: string) => (await query('DELETE FROM life_event WHERE id = $1 RETURNING id', [id])).length > 0;
 
-const word = z.string().trim().min(1).max(40), phraseId = { key: z.string().max(60).refine(validKey, 'Unknown text'), lang: z.enum(Object.keys(LANGS) as [Lang, ...Lang[]]) };
+const word = z.string().trim().min(1).max(40), phraseId = { key: z.string().max(60).refine(validKey, 'Unknown text') };
 export const phraseKey = z.object(phraseId);
 export const phraseInput = z.object({ ...phraseId, body: z.string().trim().min(1, 'Enter a text').max(4000), words: z.array(word).max(20) });
-export const listPhrases = () => query<Phrase>('SELECT key, lang, body, words FROM phrase ORDER BY key, lang');
-export const savePhrase = (p: Phrase) => query('INSERT INTO phrase (key, lang, body, words) VALUES ($1, $2, $3, $4) ON CONFLICT (key, lang) DO UPDATE SET body = $3, words = $4', [p.key, p.lang, p.body, JSON.stringify(p.words)]);
-export const deletePhrase = (p: z.infer<typeof phraseKey>) => query('DELETE FROM phrase WHERE key = $1 AND lang = $2', [p.key, p.lang]);
+export const listPhrases = () => query<Phrase>('SELECT key, body, words FROM phrase ORDER BY key');
+export const savePhrase = (p: Phrase) => query('INSERT INTO phrase (key, body, words) VALUES ($1, $2, $3) ON CONFLICT (key) DO UPDATE SET body = $2, words = $3', [p.key, p.body, JSON.stringify(p.words)]);
+export const deletePhrase = (p: z.infer<typeof phraseKey>) => query('DELETE FROM phrase WHERE key = $1', [p.key]);
 
 /** Preferences and own texts. Charts are not part of it. */
 export const backupSchema = z.object({ kind: z.literal('astrology-preferences', 'This is not a preferences backup'), version: z.literal(1), settings: settingsSchema, phrases: z.array(phraseInput).max(20000) });
@@ -92,7 +91,7 @@ export async function restoreBackup(b: z.infer<typeof backupSchema>) {
     await c.query('BEGIN');
     await c.query("UPDATE account SET preferences = jsonb_set(preferences, '{settings}', $1)", [JSON.stringify(b.settings)]);
     await c.query('DELETE FROM phrase');
-    await c.query("INSERT INTO phrase (key, lang, body, words) SELECT DISTINCT ON (x->>'key', x->>'lang') x->>'key', x->>'lang', x->>'body', x->'words' FROM jsonb_array_elements($1::jsonb) x", [JSON.stringify(b.phrases)]);
+    await c.query("INSERT INTO phrase (key, body, words) SELECT DISTINCT ON (x->>'key') x->>'key', x->>'body', x->'words' FROM jsonb_array_elements($1::jsonb) x", [JSON.stringify(b.phrases)]);
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
   return b;

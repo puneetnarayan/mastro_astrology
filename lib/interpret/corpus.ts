@@ -1,71 +1,69 @@
-/** Original interpretation texts and keywords in English and French. Nothing here comes from Mastro. */
+/** Original interpretation texts and keywords. Nothing here comes from Mastro. */
 import type { PointKey } from '../astro/types';
-export const LANGS = { en: 'English', fr: 'Français' } as const;
-export type Lang = keyof typeof LANGS;
-type Two = readonly [en: string, fr: string];
 
 /** Keywords by family. Words of one family are close in meaning: the synthesis tree puts them under the strongest one. */
 const FAMILIES: Record<string, string> = {
-  action: 'energy/énergie, initiative/initiative, courage/courage, enthusiasm/enthousiasme, impatience/impatience',
-  self: 'confidence/confiance en soi, pride/fierté, generosity/générosité, leadership/sens du commandement, showmanship/goût de briller, presence/présence',
-  stability: 'patience/patience, endurance/endurance, practicality/sens pratique, comfort/goût du confort, stubbornness/obstination, resources/ressources, property/patrimoine',
-  discipline: 'responsibility/responsabilité, method/méthode, caution/prudence, reserve/réserve, delay/retard, service/service, routine/routine',
-  mind: 'curiosity/curiosité, analysis/analyse, expression/expression, learning/apprentissage, wit/vivacité d’esprit, criticism/esprit critique, restlessness/agitation',
-  feeling: 'sensitivity/sensibilité, memory/mémoire du passé, moods/humeurs changeantes, protection/protection, intuition/intuition, home/foyer, family/famille',
-  bond: 'affection/affection, harmony/harmonie, charm/charme, cooperation/coopération, tact/tact, dependence/dépendance, pleasure/plaisir',
-  freedom: 'independence/indépendance, originality/originalité, change/changement, surprise/imprévu, rebellion/révolte, innovation/innovation',
-  dream: 'imagination/imagination, creativity/créativité, compassion/compassion, idealism/idéalisme, confusion/confusion, escape/fuite, solitude/solitude',
-  depth: 'intensity/intensité, transformation/transformation, passion/passion, control/besoin de contrôle, secrecy/goût du secret, investigation/esprit d’enquête',
-  growth: 'optimism/optimisme, opportunity/occasion, vision/vision, travel/voyage, faith/foi, excess/excès',
-  ambition: 'ambition/ambition, success/réussite, reputation/réputation, career/carrière, organisation/organisation',
-  tension: 'conflict/conflit, frustration/frustration, anger/colère, pressure/pression, separation/séparation, doubt/doute',
-  social: 'friendship/amitié, community/vie collective, encounters/rencontres',
-  repair: 'vulnerability/vulnérabilité, healing/réparation, guidance/transmission',
+  action: 'energy, initiative, courage, enthusiasm, impatience',
+  self: 'confidence, pride, generosity, leadership, showmanship, presence',
+  stability: 'patience, endurance, practicality, comfort, stubbornness, resources, property',
+  discipline: 'responsibility, method, caution, reserve, delay, service, routine',
+  mind: 'curiosity, analysis, expression, learning, wit, criticism, restlessness',
+  feeling: 'sensitivity, memory, moods, protection, intuition, home, family',
+  bond: 'affection, harmony, charm, cooperation, tact, dependence, pleasure',
+  freedom: 'independence, originality, change, surprise, rebellion, innovation',
+  dream: 'imagination, creativity, compassion, idealism, confusion, escape, solitude',
+  depth: 'intensity, transformation, passion, control, secrecy, investigation',
+  growth: 'optimism, opportunity, vision, travel, faith, excess',
+  ambition: 'ambition, success, reputation, career, organisation',
+  tension: 'conflict, frustration, anger, pressure, separation, doubt',
+  social: 'friendship, community, encounters',
+  repair: 'vulnerability, healing, guidance',
 };
-export const WORDS: Record<string, { en: string; fr: string; family: string }> = Object.fromEntries(Object.entries(FAMILIES).flatMap(([family, l]) => l.split(', ').map((w) => { const [en, fr] = w.split('/'); return [en, { en, fr, family }]; })));
+/** Every standard keyword with its family. */
+export const WORDS: Record<string, string> = Object.fromEntries(Object.entries(FAMILIES).flatMap(([family, l]) => l.split(', ').map((w) => [w, family])));
 
-export const DOMAIN: Partial<Record<PointKey, Two>> = {
-  sun: ['identity and will', 'l’identité et la volonté'], moon: ['feelings and habits', 'les émotions et les habitudes'], mercury: ['thinking and speech', 'la pensée et la parole'],
-  venus: ['love and taste', 'l’amour et le goût'], mars: ['drive and desire', 'l’élan et le désir'], jupiter: ['growth and trust', 'l’expansion et la confiance'],
-  saturn: ['limits and duty', 'les limites et le devoir'], uranus: ['the need for freedom', 'le besoin de liberté'], neptune: ['dreams and ideals', 'les rêves et les idéaux'],
-  pluto: ['power and deep change', 'le pouvoir et les mutations profondes'], node: ['the path of growth', 'la voie d’évolution'], chiron: ['old wounds and what they teach', 'les blessures anciennes et leur leçon'],
-  asc: ['the way of meeting the world', 'la manière d’aborder le monde'], mc: ['aims and public role', 'les buts et le rôle public'],
+export const DOMAIN: Partial<Record<PointKey, string>> = {
+  sun: 'identity and will', moon: 'feelings and habits', mercury: 'thinking and speech',
+  venus: 'love and taste', mars: 'drive and desire', jupiter: 'growth and trust',
+  saturn: 'limits and duty', uranus: 'the need for freedom', neptune: 'dreams and ideals',
+  pluto: 'power and deep change', node: 'the path of growth', chiron: 'old wounds and what they teach',
+  asc: 'the way of meeting the world', mc: 'aims and public role',
 };
 /** What a transit of this planet does. */
-export const MOVER: Partial<Record<PointKey, Two>> = {
-  sun: ['A few days of attention', 'Quelques jours d’attention'], moon: ['A few hours of feeling', 'Quelques heures d’émotion'], mercury: ['A short spell of news and talk', 'Un court moment de nouvelles et d’échanges'],
-  venus: ['A short spell of ease and contact', 'Un court moment de détente et de contacts'], mars: ['A burst of drive', 'Une poussée d’énergie'], jupiter: ['A phase of growth', 'Une phase d’expansion'],
-  saturn: ['A phase of testing and building', 'Une phase d’épreuve et de construction'], uranus: ['A long phase of change', 'Une longue phase de changement'], neptune: ['A long phase of dissolving and dreaming', 'Une longue phase de flou et de rêve'],
-  pluto: ['A long phase of deep renewal', 'Une longue phase de renouveau profond'], node: ['A phase of meetings', 'Une phase de rencontres'], chiron: ['A phase of repair', 'Une phase de réparation'],
+export const MOVER: Partial<Record<PointKey, string>> = {
+  sun: 'A few days of attention', moon: 'A few hours of feeling', mercury: 'A short spell of news and talk',
+  venus: 'A short spell of ease and contact', mars: 'A burst of drive', jupiter: 'A phase of growth',
+  saturn: 'A phase of testing and building', uranus: 'A long phase of change', neptune: 'A long phase of dissolving and dreaming',
+  pluto: 'A long phase of deep renewal', node: 'A phase of meetings', chiron: 'A phase of repair',
 };
 /** Signs, Aries to Pisces: how a planet acts there, then its keywords. */
-export const SIGN_TEXT: readonly (readonly [string, string, string])[] = [
-  ['a direct start, a taste for being first, little patience with delay', 'un départ direct, le goût d’être premier, peu de patience face aux délais', 'initiative courage energy impatience'],
-  ['a steady pace, loyalty to what is proven, pleasure in simple things', 'un rythme régulier, la fidélité à ce qui a fait ses preuves, le plaisir des choses simples', 'patience comfort practicality stubbornness'],
-  ['quick links between ideas, a need for variety, ease with words', 'des liens rapides entre les idées, un besoin de variété, l’aisance avec les mots', 'curiosity expression wit restlessness'],
-  ['care for what is close, a long memory, a shell when hurt', 'le soin des proches, une longue mémoire, une carapace en cas de blessure', 'sensitivity protection family moods'],
-  ['warmth, a wish to be seen, loyalty from the heart', 'la chaleur, le désir d’être vu, une loyauté qui vient du cœur', 'confidence generosity pride showmanship'],
-  ['attention to detail, a wish to be useful, a sharp eye for faults', 'l’attention au détail, le désir d’être utile, un œil vif pour les défauts', 'analysis method service criticism'],
-  ['a search for balance, thought for the other side, reluctance to choose', 'la recherche d’équilibre, le souci de l’autre, la difficulté à choisir', 'harmony cooperation tact dependence'],
-  ['strong feeling kept inside, all or nothing, a search for what is hidden', 'des sentiments forts et retenus, le tout ou rien, la quête de ce qui est caché', 'intensity passion secrecy investigation'],
-  ['a wide view, frank speech, a need for space and meaning', 'une vue large, la franchise, un besoin d’espace et de sens', 'optimism vision travel enthusiasm'],
-  ['a long view, self-control, respect for what is earned', 'une vue à long terme, la maîtrise de soi, le respect de ce qui se mérite', 'ambition responsibility endurance reserve'],
-  ['distance and clear principles, friendship before habit, ideas ahead of their time', 'du recul et des principes clairs, l’amitié avant l’habitude, des idées en avance', 'originality independence community innovation'],
-  ['open borders, sympathy, a tendency to drift', 'des frontières ouvertes, la sympathie, une tendance à dériver', 'compassion imagination intuition confusion'],
+export const SIGN_TEXT: readonly (readonly [string, string])[] = [
+  ['a direct start, a taste for being first, little patience with delay', 'initiative courage energy impatience'],
+  ['a steady pace, loyalty to what is proven, pleasure in simple things', 'patience comfort practicality stubbornness'],
+  ['quick links between ideas, a need for variety, ease with words', 'curiosity expression wit restlessness'],
+  ['care for what is close, a long memory, a shell when hurt', 'sensitivity protection family moods'],
+  ['warmth, a wish to be seen, loyalty from the heart', 'confidence generosity pride showmanship'],
+  ['attention to detail, a wish to be useful, a sharp eye for faults', 'analysis method service criticism'],
+  ['a search for balance, thought for the other side, reluctance to choose', 'harmony cooperation tact dependence'],
+  ['strong feeling kept inside, all or nothing, a search for what is hidden', 'intensity passion secrecy investigation'],
+  ['a wide view, frank speech, a need for space and meaning', 'optimism vision travel enthusiasm'],
+  ['a long view, self-control, respect for what is earned', 'ambition responsibility endurance reserve'],
+  ['distance and clear principles, friendship before habit, ideas ahead of their time', 'originality independence community innovation'],
+  ['open borders, sympathy, a tendency to drift', 'compassion imagination intuition confusion'],
 ];
-export const HOUSE_TEXT: readonly (readonly [string, string, string])[] = [
-  ['the body, first impressions and personal choices', 'le corps, la première impression et les choix personnels', 'presence confidence initiative'],
-  ['money, possessions and self-worth', 'l’argent, les biens et l’estime de soi', 'resources practicality property'],
-  ['talk, study, brothers, sisters and short trips', 'les échanges, l’étude, la fratrie et les petits trajets', 'expression curiosity learning'],
-  ['home, parents and private roots', 'le foyer, les parents et les racines', 'home family memory'],
-  ['play, romance, children and creative work', 'le jeu, les amours, les enfants et la création', 'creativity pleasure showmanship'],
-  ['daily work, health habits and service', 'le travail quotidien, l’hygiène de vie et le service', 'routine method service'],
-  ['partners, contracts and open rivals', 'les partenaires, les contrats et les rivaux déclarés', 'cooperation encounters harmony'],
-  ['shared resources, crises and deep bonds', 'les ressources partagées, les crises et les liens profonds', 'transformation intensity secrecy'],
-  ['long journeys, higher study and beliefs', 'les longs voyages, les études supérieures et les convictions', 'travel vision learning'],
-  ['career, standing and public duty', 'la carrière, la position et le devoir public', 'career reputation ambition'],
-  ['friends, groups and plans', 'les amis, les groupes et les projets', 'friendship community vision'],
-  ['solitude, hidden work and the inner life', 'la solitude, le travail caché et la vie intérieure', 'solitude compassion intuition'],
+export const HOUSE_TEXT: readonly (readonly [string, string])[] = [
+  ['the body, first impressions and personal choices', 'presence confidence initiative'],
+  ['money, possessions and self-worth', 'resources practicality property'],
+  ['talk, study, brothers, sisters and short trips', 'expression curiosity learning'],
+  ['home, parents and private roots', 'home family memory'],
+  ['play, romance, children and creative work', 'creativity pleasure showmanship'],
+  ['daily work, health habits and service', 'routine method service'],
+  ['partners, contracts and open rivals', 'cooperation encounters harmony'],
+  ['shared resources, crises and deep bonds', 'transformation intensity secrecy'],
+  ['long journeys, higher study and beliefs', 'travel vision learning'],
+  ['career, standing and public duty', 'career reputation ambition'],
+  ['friends, groups and plans', 'friendship community vision'],
+  ['solitude, hidden work and the inner life', 'solitude compassion intuition'],
 ];
 /** Two planets: keywords when they agree, then when they pull apart. */
 const PAIR = `sun-moon harmony confidence family|doubt moods conflict
@@ -141,8 +139,8 @@ export function pairWords(a: PointKey, b: PointKey, tone: Tone): string[] {
   // A conjunction can go either way: what the pair does well, and its first risk.
   return [...new Set(tone === 'H' ? w.H : tone === 'D' ? w.D : [...w.H.slice(0, 2), w.D[0]])];
 }
-export const SIGN_NAMES: readonly Two[] = [['Aries', 'Bélier'], ['Taurus', 'Taureau'], ['Gemini', 'Gémeaux'], ['Cancer', 'Cancer'], ['Leo', 'Lion'], ['Virgo', 'Vierge'], ['Libra', 'Balance'], ['Scorpio', 'Scorpion'], ['Sagittarius', 'Sagittaire'], ['Capricorn', 'Capricorne'], ['Aquarius', 'Verseau'], ['Pisces', 'Poissons']];
-export const POINT_NAMES: Partial<Record<PointKey, Two>> = {
-  sun: ['Sun', 'Soleil'], moon: ['Moon', 'Lune'], mercury: ['Mercury', 'Mercure'], venus: ['Venus', 'Vénus'], mars: ['Mars', 'Mars'], jupiter: ['Jupiter', 'Jupiter'], saturn: ['Saturn', 'Saturne'], uranus: ['Uranus', 'Uranus'], neptune: ['Neptune', 'Neptune'], pluto: ['Pluto', 'Pluton'],
-  node: ['North Node', 'Nœud Nord'], chiron: ['Chiron', 'Chiron'], asc: ['Ascendant', 'Ascendant'], mc: ['Midheaven', 'Milieu du Ciel'],
+export const SIGN_NAMES: readonly string[] = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+export const POINT_NAMES: Partial<Record<PointKey, string>> = {
+  sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluto',
+  node: 'North Node', chiron: 'Chiron', asc: 'Ascendant', mc: 'Midheaven',
 };
