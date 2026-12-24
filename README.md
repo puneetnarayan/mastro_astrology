@@ -7,7 +7,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Chart databases, city search, automatic historical time differences, LMT, LAT and manual offsets
 - Positions, houses, aspect grid and aspect list; print, PNG and SVG
 
-## Phase 2: forecasting
+## Phase 2 (v2.0): forecasting
 - One or two extra wheels: transits, secondary and tertiary progressions, solar arc, profections, symbolic directions, solar returns, synastry
 - Time navigation (arrow keys, H and M with Shift for backwards, N for now), animation, and dragging a planet to find the date
 - Date search for aspects, ingresses, house cusps, stations, lunar phases and angles; primary directions; solar return report; relocation; saved events

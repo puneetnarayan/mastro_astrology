@@ -13,7 +13,7 @@ import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
 import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
 import { Wheel, type Network } from './Wheel';
 
-const VERSIONS = [{ v: 'v1.0', note: 'Phase 1: core charts' }];
+const VERSIONS = [{ v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
 type View = 'chart' | 'library' | 'prefs';
 type Tab = 'positions' | 'houses' | 'grid' | 'aspects' | 'find' | 'primary' | 'return' | 'events';
 const detail = (r: RingResult) => (r.detail.endsWith(' UTC') ? `${fmtUtc(r.detail.slice(0, -4))} UTC` : r.detail);
@@ -37,6 +37,8 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   const [relocate, setRelocate] = useState<Place | null>(null);
   const [unit, setUnit] = useState<Unit>('day');
   const [playing, setPlaying] = useState(0);
+  const [version, setVersion] = useState(VERSIONS[0].v);
+  const forecasting = version !== 'v1.0';
   const [network, setNetwork] = useState<Network>('cross');
   const [wheel, setWheel] = useState(0);
   const [found, setFound] = useState('');
@@ -83,6 +85,10 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
     if (!w) return;
     try { const next = step(w, u, n); if (next.jd < 626000 || next.jd > 2816700) throw new Error('This is the end of the dates that can be calculated'); setWhen(next); setFound(''); } catch (e) { setPlaying(0); setError((e as Error).message); }
   }, []);
+  const chooseVersion = (v: string) => {
+    setVersion(v); setView('chart');
+    if (v === 'v1.0') { setRings([]); setRelocate(null); setTab((x) => (x === 'houses' || x === 'grid' || x === 'aspects' ? x : 'positions')); }
+  };
   const now = useCallback(() => { setWhen((w) => w && { ...w, jd: jdNow() }); setFound(''); }, []);
   const setRings = useCallback((r: Ring[]) => { const n = live.current.rings.length; setWheel((w) => (r.length > n ? r.length : Math.min(w, r.length)));
     setRingList(r); setFocus(null); setHover(null); setFound(''); if (!r.some((x) => isDated(x.method))) setPlaying(0); }, []);
@@ -167,7 +173,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           <button className="btn primary new" onClick={() => setForm({ draft: null })} title="New chart (Alt+N)"><i>＋</i><span>New chart</span></button>
           <nav>{nav('chart', '◯', 'Chart')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
           <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name}>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
-          <div className="foot"><h4>Version</h4>{VERSIONS.map((v, i) => <button key={v.v} className={i === 0 ? 'on' : ''} title={v.note}>{v.v}</button>)}
+          <div className="foot"><h4>Version</h4>{VERSIONS.map((v) => <button key={v.v} className={v.v === version ? 'on' : ''} aria-pressed={v.v === version} title={v.note} onClick={() => chooseVersion(v.v)}>{v.v}</button>)}
             <a href="https://github.com/puneetnarayan/mastro_astrology" target="_blank" rel="noreferrer">Source code (AGPL)</a>
             <button onClick={async () => { await api('/api/auth/logout', 'POST', {}).catch(() => {}); location.href = '/login'; }}>Sign out</button></div>
         </aside>
@@ -189,7 +195,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
                 <button className="btn small" disabled={!chart} onClick={() => void download('svg')}>SVG</button>
               </div>
             </header>
-            {when && <ForecastBar s={s} set={set} birth={cur.birth} rings={rings} setRings={setRings} when={when} setWhen={(w) => { setWhen(w); setFound(''); }} relocate={relocate} setRelocate={setRelocate} unit={unit} setUnit={setUnit} move={move} now={now} playing={playing} setPlaying={setPlaying} dbs={dbs} session={recent} onError={setError} />}
+            {forecasting && when && <ForecastBar s={s} set={set} birth={cur.birth} rings={rings} setRings={setRings} when={when} setWhen={(w) => { setWhen(w); setFound(''); }} relocate={relocate} setRelocate={setRelocate} unit={unit} setUnit={setUnit} move={move} now={now} playing={playing} setPlaying={setPlaying} dbs={dbs} session={recent} onError={setError} />}
             {chart ? <div className="split">
               <div className="card wheelbox">
                 {(extra.length > 0 || relocate) && <div className="legend">{relocate && <p>Natal houses for {place(relocate)}</p>}{extra.map((r, i) => <p key={i} className={`ring${i}`}><b>{r.label}</b> <span>{detail(r)}</span></p>)}
@@ -201,7 +207,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
                 <dl><div><dt>UTC</dt><dd>{fmtUtc(chart.time.utc)}</dd></div><div><dt>Julian day</dt><dd>{chart.time.jdUt.toFixed(5)}</dd></div>{chart.cusps && <div><dt>Sidereal time</dt><dd>{hms(chart.siderealTime)}</dd></div>}{chart.ayanamsha !== null && <div><dt>Ayanamsha</dt><dd>{dms(chart.ayanamsha)}</dd></div>}</dl>
                 {[...new Set([...chart.warnings, ...extra.flatMap((r) => r.warnings)])].map((w) => <p key={w} className="note">{w}</p>)}
                 {extra.length > 0 && <div className="seg" role="group" aria-label="Wheel shown in the tables">{['Natal', ...extra.map((r) => r.method + (r.method === 'SY' ? r.label.slice(9) : ''))].map((n, i) => <button key={i} className="btn small" aria-pressed={(sel ? wheel : 0) === i} onClick={() => setWheel(i)}>{n}</button>)}</div>}
-                <div className="tabs" role="tablist">{T('positions', 'Positions')}{T('houses', 'Houses')}{T('grid', 'Aspect grid')}{T('aspects', `Aspects (${(sel?.toNatal ?? chart.aspects).length})`)}{T('find', 'Find dates')}{T('primary', 'Primary')}{T('return', 'Solar return')}{T('events', 'Events')}</div>
+                <div className="tabs" role="tablist">{T('positions', 'Positions')}{T('houses', 'Houses')}{T('grid', 'Aspect grid')}{T('aspects', `Aspects (${(sel?.toNatal ?? chart.aspects).length})`)}{forecasting && <>{T('find', 'Find dates')}{T('primary', 'Primary')}{T('return', 'Solar return')}{T('events', 'Events')}</>}</div>
                 <div className="scroll">
                   {tab === 'positions' && (sel ? <RingPositions ring={sel} index={wheel - 1} {...shared} /> : <Positions chart={chart} {...shared} />)}
                   {tab === 'houses' && (sel ? <RingHouses ring={sel} /> : <Houses chart={chart} />)}
