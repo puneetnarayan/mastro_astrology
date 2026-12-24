@@ -12,7 +12,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Time navigation (arrow keys, H and M with Shift for backwards, N for now), animation, and dragging a planet to find the date
 - Date search for aspects, ingresses, house cusps, stations, lunar phases and angles; primary directions; solar return report; relocation; saved events
 
-## Phase 3: tables and specialist tools
+## Phase 3 (v3.0): tables and specialist tools
 - Midpoints and trees, 90° dial, harmonics, patterns, derived houses, elements and houses, dominance
 - Dignities, Almutens, lots, Firdar, Vimshottari dasha, Vedic charts (D1 and D9)
 - Declinations, planes, fixed stars, planetary nodes, Uranian planets, planetary hours, lunations, eclipses, ephemeris, date conversion
