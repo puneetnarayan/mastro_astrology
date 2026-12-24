@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { DEFAULT_SETTINGS, birthSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
+import { DEFAULT_SETTINGS, birthSchema, momentSchema, placeSchema, ringsSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
 import { query } from './db';
+import { HttpError } from './http';
 
 export type Prefs = { settings: Settings; lastChartId: string | null };
 export type ChartDb = { id: string; name: string; builtin: boolean; hidden: boolean; count: number };
@@ -16,6 +17,7 @@ export function readPrefs(raw: { settings?: unknown; lastChartId?: unknown }): P
   const s = (raw.settings ?? {}) as Partial<Settings>;
   const merged = settingsSchema.safeParse({
     ...DEFAULT_SETTINGS, ...s, factors: { ...DEFAULT_SETTINGS.factors, ...s.factors }, orbs: { ...DEFAULT_SETTINGS.orbs, ...s.orbs },
+    orbSets: { ...DEFAULT_SETTINGS.orbSets, ...s.orbSets }, forecast: { ...DEFAULT_SETTINGS.forecast, ...s.forecast },
   });
   return { settings: merged.success ? merged.data : DEFAULT_SETTINGS, lastChartId: typeof raw.lastChartId === 'string' ? raw.lastChartId : null };
 }
@@ -34,3 +36,15 @@ export const insertChart = async (c: z.infer<typeof chartInput>) => (await query
 export const updateChart = async (id: string, c: z.infer<typeof chartInput>) => (await query<SavedChart>(
   `UPDATE chart SET database_id=$2, name=$3, birth=$4, notes=$5, source=$6, updated_at=now() WHERE id=$1 RETURNING ${COLS}`,
   [id, c.databaseId, c.name, c.birth, c.notes, c.source]))[0] ?? null;
+
+export const setupSchema = z.object({ rings: ringsSchema.min(1), when: momentSchema, relocate: placeSchema.nullable() });
+export type Setup = z.infer<typeof setupSchema>;
+export type SavedEvent = { id: string; name: string; setup: Setup };
+export const eventInput = z.object({ chartId: z.uuid(), name: z.string().trim().min(1, 'Enter a name').max(120), setup: setupSchema });
+export const listEvents = (chart: string) => query<SavedEvent>('SELECT id, name, setup FROM event WHERE chart_id = $1 ORDER BY created_at', [chart]);
+export async function insertEvent(e: z.infer<typeof eventInput>) {
+  const [r] = await query<SavedEvent>('INSERT INTO event (chart_id, name, setup) SELECT id, $2, $3 FROM chart WHERE id = $1 RETURNING id, name, setup', [e.chartId, e.name, e.setup]);
+  if (!r) throw new HttpError(404, 'Save the chart first');
+  return r;
+}
+export const deleteEvent = async (id: string) => (await query('DELETE FROM event WHERE id = $1 RETURNING id', [id])).length > 0;

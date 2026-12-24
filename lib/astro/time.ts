@@ -48,6 +48,12 @@ export function zoneOffset(tz: string, ms: number): number {
   return Math.round(local - whole / 1000);
 }
 
+/** Same, with local mean time of the place itself before standard time was introduced. */
+export function offsetAt(tz: string, ms: number, lon: number): number {
+  const o = zoneOffset(tz || 'UTC', ms);
+  return o % 900 !== 0 && o === zoneOffset(tz || 'UTC', -6e12) ? Math.round(lon * 240) : o;
+}
+
 const hms = (s: number) => {
   const a = Math.abs(Math.round(s)), h = Math.floor(a / 3600), m = Math.floor((a % 3600) / 60), x = a % 60;
   return `${s < 0 ? '-' : '+'}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${x ? ':' + String(x).padStart(2, '0') : ''}`;

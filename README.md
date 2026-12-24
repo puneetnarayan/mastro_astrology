@@ -7,8 +7,14 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Chart databases, city search, automatic historical time differences, LMT, LAT and manual offsets
 - Positions, houses, aspect grid and aspect list; print, PNG and SVG
 
+## Phase 2: forecasting
+- One or two extra wheels: transits, secondary and tertiary progressions, solar arc, profections, symbolic directions, solar returns, synastry
+- Time navigation (arrow keys, H and M with Shift for backwards, N for now), animation, and dragging a planet to find the date
+- Date search for aspects, ingresses, house cusps, stations, lunar phases and angles; primary directions; solar return report; relocation; saved events
+
 ## Accuracy
 `npm test` compares results with 82 orbs printed by Mastro 8.0.2 for three public charts (within 0.01°) and with the independent `astronomy-engine` library.
+Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions. Primary directions and annual directions have not been compared with Mastro itself.
 Data files cover 1800-2399; other dates use the built-in Moshier ephemeris.
 Time zone records before 1970 can be incomplete, so check old birth times.
 

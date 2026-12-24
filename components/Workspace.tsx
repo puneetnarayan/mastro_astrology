@@ -2,17 +2,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client';
 import { birthDate, birthTime, dms, fmtUtc, hms, place } from '@/lib/format';
-import { AYANAMSHAS, HOUSE_SYSTEMS, type Birth, type ChartResult, type PointKey, type Settings } from '@/lib/astro/types';
+import { UNITS, jdNow, step, toBirth, type Unit } from '@/lib/astro/moment';
+import { AYANAMSHAS, HOUSE_SYSTEMS, isDated, pointLabel, type Birth, type ChartResult, type ForecastResult, type Method, type Moment, type Place, type PointKey, type Ring, type RingResult, type Settings } from '@/lib/astro/types';
 import type { ChartDb, Prefs, SavedChart } from '@/lib/server/store';
 import { ChartForm, type Draft } from './ChartForm';
+import { ForecastBar, placeOf, whenText, zoneText } from './ForecastBar';
+import { Events, FindDates, Primary, ReturnPanel } from './ForecastPanels';
 import { Library } from './Library';
 import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
-import { AspectGrid, AspectList, Houses, Positions } from './Tables';
-import { Wheel } from './Wheel';
+import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
+import { Wheel, type Network } from './Wheel';
 
 const VERSIONS = [{ v: 'v1.0', note: 'Phase 1: core charts' }];
 type View = 'chart' | 'library' | 'prefs';
-type Tab = 'positions' | 'houses' | 'grid' | 'aspects';
+type Tab = 'positions' | 'houses' | 'grid' | 'aspects' | 'find' | 'primary' | 'return' | 'events';
+const detail = (r: RingResult) => (r.detail.endsWith(' UTC') ? `${fmtUtc(r.detail.slice(0, -4))} UTC` : r.detail);
+const titled = (r: RingResult) => [r.label, detail(r)].filter(Boolean).join(', ');
 
 function sky(): Draft {
   const d = new Date();
@@ -26,14 +31,27 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   const [dbId, setDbId] = useState(initial?.databaseId ?? dbs0.find((d) => !d.hidden)?.id ?? dbs0[0].id);
   const [cur, setCur] = useState<Draft | null>(initial);
   const [recent, setRecent] = useState<Draft[]>(initial ? [initial] : []);
-  const [chart, setChart] = useState<ChartResult | null>(null);
+  const [res, setRes] = useState<ForecastResult | null>(null);
+  const [rings, setRingList] = useState<Ring[]>([]);
+  const [when, setWhen] = useState<Moment | null>(null);
+  const [relocate, setRelocate] = useState<Place | null>(null);
+  const [unit, setUnit] = useState<Unit>('day');
+  const [playing, setPlaying] = useState(0);
+  const [network, setNetwork] = useState<Network>('cross');
+  const [wheel, setWheel] = useState(0);
+  const [found, setFound] = useState('');
+  const chart: ChartResult | null = res?.natal ?? null, extra = res?.rings ?? [];
   const [error, setError] = useState('');
   const [view, setView] = useState<View>('chart');
   const [tab, setTab] = useState<Tab>('positions');
   const [form, setForm] = useState<{ draft: Draft | null } | null>(null);
-  const [focus, setFocus] = useState<PointKey | null>(null);
-  const [hover, setHover] = useState<PointKey | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
   const [deviceDark, setDeviceDark] = useState(false);
+  const homeRef = useRef(s.home);
+  homeRef.current = s.home;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const paper = useRef<SVGSVGElement>(null);
   const dark = s.theme === 'dark' || (s.theme === 'auto' && deviceDark);
 
@@ -56,31 +74,72 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
     return () => clearTimeout(t);
   }, [s, cur, prefs.lastChartId]);
 
+  // The event date starts at the present moment and stays when another chart is opened.
+  useEffect(() => { if (cur) setWhen((w) => ({ ...(homeRef.current ?? placeOf(cur.birth)), jd: w?.jd ?? jdNow() })); }, [cur]);
+  const live = useRef({ when, unit, rings });
+  live.current = { when, unit, rings };
+  const move = useCallback((n: number, u = live.current.unit) => {
+    const w = live.current.when;
+    if (!w) return;
+    try { const next = step(w, u, n); if (next.jd < 626000 || next.jd > 2816700) throw new Error('This is the end of the dates that can be calculated'); setWhen(next); setFound(''); } catch (e) { setPlaying(0); setError((e as Error).message); }
+  }, []);
+  const now = useCallback(() => { setWhen((w) => w && { ...w, jd: jdNow() }); setFound(''); }, []);
+  const setRings = useCallback((r: Ring[]) => { const n = live.current.rings.length; setWheel((w) => (r.length > n ? r.length : Math.min(w, r.length)));
+    setRingList(r); setFocus(null); setHover(null); setFound(''); if (!r.some((x) => isDated(x.method))) setPlaying(0); }, []);
+  // A dated wheel is needed to see a date: adds one if there is none.
+  const goTo = useCallback((m: Method, jd: number) => {
+    const { rings: r, when: w } = live.current;
+    if (!w) return;
+    if (isDated(m) && !r.some((x) => x.method === m)) setRings(r.length < 2 ? [...r, { method: m }] : [r[0], { method: m }]);
+    setWhen({ ...w, jd });
+  }, [setRings]);
+
   useEffect(() => {
-    if (!cur) return;
+    if (!cur || !when) return;
     const c = new AbortController(), t = setTimeout(() => {
-      api<ChartResult>('/api/compute', 'POST', { birth: cur.birth, settings: s }, c.signal).then((r) => { setChart(r); setError(''); }).catch((e) => { if (e.name !== 'AbortError') setError(e.message); });
-    }, 60);
+      api<ForecastResult>('/api/forecast', 'POST', { birth: cur.birth, relocate, rings, when, settings: s }, c.signal).then((r) => { setRes(r); setError(''); }).catch((e) => { if (e.name !== 'AbortError') { setError(e.message); setPlaying(0); } });
+    }, 40);
     return () => { clearTimeout(t); c.abort(); };
-  }, [cur, s]);
+  }, [cur, s, rings, when, relocate]);
+  // Animation: the next step waits for the result of the previous one.
+  useEffect(() => { if (!playing || view !== 'chart') return; const t = setTimeout(() => move(playing), 180); return () => clearTimeout(t); }, [playing, res, move, view]);
+
+  const dropped = async (ring: number, key: PointKey, lon: number, back: boolean) => {
+    const m = extra[ring].method;
+    try {
+      const [f] = await api<{ jd: number }[]>('/api/search', 'POST', { query: { kind: 'degree', method: m, key, lon }, dir: back ? -1 : 1, count: 1, birth: cur!.birth, relocate, when, settings: s });
+      goTo(m, f.jd); setFound(`${pointLabel(key)} (${m}) reaches this degree on ${whenText({ ...when!, jd: f.jd })}`);
+    } catch (e) { setError((e as Error).message); }
+  };
 
   const set = useCallback((p: Partial<Settings>) => setS((x) => ({ ...x, ...p })), []);
   const refreshDbs = useCallback(async () => setDbs(await api<ChartDb[]>('/api/databases')), []);
   const open = useCallback((d: Draft) => {
-    setCur(d); setView('chart'); setFocus(null);
+    setCur(d); setRelocate(null); setPlaying(0); setFound(''); setView('chart'); setFocus(null);
     setRecent((r) => [d, ...r.filter((x) => (d.id ? x.id !== d.id : x.id !== null || x.name !== d.name))].slice(0, 12));
   }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && viewRef.current === 'chart' && live.current.rings.some((r) => isDated(r.method)) && !el.closest('input,select,textarea,dialog,[role=tablist]')) {
+        const u = Object.keys(UNITS) as Unit[], i = u.indexOf(live.current.unit);
+        const act: Record<string, () => void> = {
+          ArrowRight: () => move(1), ArrowLeft: () => move(-1), ArrowUp: () => setUnit(u[Math.min(i + 1, u.length - 1)]), ArrowDown: () => setUnit(u[Math.max(i - 1, 0)]),
+          KeyH: () => move(e.shiftKey ? -1 : 1, 'hour'), KeyM: () => move(e.shiftKey ? -1 : 1, 'minute'), KeyN: now,
+        };
+        if (act[e.code]) { e.preventDefault(); act[e.code](); }
+        return;
+      }
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.code === 'KeyN') { e.preventDefault(); setForm((f) => f ?? { draft: null }); }
       if (e.code === 'KeyO') { e.preventDefault(); setView('library'); }
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, []);
+  }, [move, now]);
 
+  const dated = rings.some((r) => isDated(r.method));
   const method = `${HOUSE_SYSTEMS[s.houseSystem]} houses, ${s.zodiac === 'tropical' ? 'tropical' : `sidereal (${AYANAMSHAS[s.ayanamsha as keyof typeof AYANAMSHAS]})`}`;
-  const caption = cur && chart ? [cur.name, `${birthDate(cur.birth)} ${birthTime(cur.birth)}, ${chart.time.offsetLabel}`, place(cur.birth), method] : [];
+  const caption = cur && chart ? [cur.name, `${birthDate(cur.birth)} ${birthTime(cur.birth)}, ${chart.time.offsetLabel}`, relocate ? `Relocated to ${place(relocate)}` : place(cur.birth), ...extra.map((r) => `${titled(r)}`), ...(dated && when ? [`Date: ${whenText(when)} ${zoneText(when)}, ${place(when)}`] : []), method] : [];
 
   const download = async (kind: 'svg' | 'png') => {
     const xml = new XMLSerializer().serializeToString(paper.current!), blob = new Blob([xml], { type: 'image/svg+xml' });
@@ -96,8 +155,8 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
     } catch { setError('The image could not be created'); } finally { URL.revokeObjectURL(u); }
   };
 
-  const show = hover ?? focus;
-  const T = ({ id, children }: { id: Tab; children: string }) => <button role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{children}</button>;
+  const show = hover ?? focus, sel = wheel > 0 && wheel <= extra.length ? extra[wheel - 1] : null, shared = { focus: show, onFocus: setFocus };
+  const T = (id: Tab, children: string) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{children}</button>;
   const nav = (id: View, icon: string, label: string) => <button className={view === id ? 'on' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)} title={label}><i>{icon}</i><span>{label}</span></button>;
 
   return (
@@ -130,23 +189,37 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
                 <button className="btn small" disabled={!chart} onClick={() => void download('svg')}>SVG</button>
               </div>
             </header>
+            {when && <ForecastBar s={s} set={set} birth={cur.birth} rings={rings} setRings={setRings} when={when} setWhen={(w) => { setWhen(w); setFound(''); }} relocate={relocate} setRelocate={setRelocate} unit={unit} setUnit={setUnit} move={move} now={now} playing={playing} setPlaying={setPlaying} dbs={dbs} session={recent} onError={setError} />}
             {chart ? <div className="split">
-              <div className="card wheelbox"><Wheel chart={chart} settings={s} dark={dark} focus={show} onFocus={setFocus} onHover={setHover} />
-                <p className="hint">Point at a planet to see its aspects. Click to keep them; click the background to clear.</p></div>
+              <div className="card wheelbox">
+                {(extra.length > 0 || relocate) && <div className="legend">{relocate && <p>Natal houses for {place(relocate)}</p>}{extra.map((r, i) => <p key={i} className={`ring${i}`}><b>{r.label}</b> <span>{detail(r)}</span></p>)}
+                  {dated && when && <p>{whenText(when)} {zoneText(when)}, {place(when)}{res!.age > 0 && ` · age ${res!.age.toFixed(2)}`}</p>}{found && <p role="status">{found}</p>}
+                  {extra.length > 0 && <div className="seg" role="group" aria-label="Aspects drawn">{([['cross', 'Aspects to natal'], ['own', 'Within the wheel'], ['natal', 'Natal only']] as const).map(([k, v]) => <button key={k} className="btn small" aria-pressed={network === k} onClick={() => setNetwork(k)}>{v}</button>)}</div>}</div>}
+                <Wheel chart={chart} settings={s} dark={dark} focus={show} onFocus={setFocus} onHover={setHover} rings={extra} network={network} onDrag={dropped} />
+                <p className="hint">Point at a planet to see its aspects. Click to keep them; click the background to clear.{dated && ' Drag a planet of the middle or outer wheel to find when it gets there. Arrow keys move the date.'}</p></div>
               <div className="card data">
                 <dl><div><dt>UTC</dt><dd>{fmtUtc(chart.time.utc)}</dd></div><div><dt>Julian day</dt><dd>{chart.time.jdUt.toFixed(5)}</dd></div>{chart.cusps && <div><dt>Sidereal time</dt><dd>{hms(chart.siderealTime)}</dd></div>}{chart.ayanamsha !== null && <div><dt>Ayanamsha</dt><dd>{dms(chart.ayanamsha)}</dd></div>}</dl>
-                {chart.warnings.map((w) => <p key={w} className="note">{w}</p>)}
-                <div className="tabs" role="tablist"><T id="positions">Positions</T><T id="houses">Houses</T><T id="grid">Aspect grid</T><T id="aspects">{`Aspects (${chart.aspects.length})`}</T></div>
+                {[...new Set([...chart.warnings, ...extra.flatMap((r) => r.warnings)])].map((w) => <p key={w} className="note">{w}</p>)}
+                {extra.length > 0 && <div className="seg" role="group" aria-label="Wheel shown in the tables">{['Natal', ...extra.map((r) => r.method + (r.method === 'SY' ? r.label.slice(9) : ''))].map((n, i) => <button key={i} className="btn small" aria-pressed={(sel ? wheel : 0) === i} onClick={() => setWheel(i)}>{n}</button>)}</div>}
+                <div className="tabs" role="tablist">{T('positions', 'Positions')}{T('houses', 'Houses')}{T('grid', 'Aspect grid')}{T('aspects', `Aspects (${(sel?.toNatal ?? chart.aspects).length})`)}{T('find', 'Find dates')}{T('primary', 'Primary')}{T('return', 'Solar return')}{T('events', 'Events')}</div>
                 <div className="scroll">
-                  {tab === 'positions' && <Positions chart={chart} focus={show} onFocus={setFocus} />}{tab === 'houses' && <Houses chart={chart} />}
-                  {tab === 'grid' && <AspectGrid chart={chart} focus={show} onFocus={setFocus} />}{tab === 'aspects' && <AspectList chart={chart} focus={focus} />}
+                  {tab === 'positions' && (sel ? <RingPositions ring={sel} index={wheel - 1} {...shared} /> : <Positions chart={chart} {...shared} />)}
+                  {tab === 'houses' && (sel ? <RingHouses ring={sel} /> : <Houses chart={chart} />)}
+                  {tab === 'grid' && (sel ? <CrossGrid ring={sel} index={wheel - 1} chart={chart} {...shared} /> : <AspectGrid chart={chart} {...shared} />)}
+                  {tab === 'aspects' && (sel ? <CrossList ring={sel} index={wheel - 1} focus={focus} /> : <AspectList chart={chart} focus={focus?.includes(':') ? null : focus as PointKey | null} />)}
+                  {when && tab === 'find' && <FindDates birth={cur.birth} relocate={relocate} when={when} s={s} rings={rings} onGo={goTo} />}
+                  {when && tab === 'primary' && <Primary birth={cur.birth} relocate={relocate} when={when} s={s} onGo={(jd) => goTo('TR', jd)} />}
+                  {when && tab === 'return' && <ReturnPanel birth={cur.birth} relocate={relocate} when={when} s={s} rings={rings} onGo={(jd) => goTo('TR', jd)}
+                    onShow={(r) => setRings(rings.some((x) => x.method === 'SR') ? rings.map((x) => (x.method === 'SR' ? r : x)) : [r, ...rings.slice(0, 1)])}
+                    onOpen={(jd, name) => open({ id: null, databaseId: dbId, name: `${cur.name}, ${name}`.slice(0, 120), birth: toBirth({ ...when, jd }), notes: '', source: '' })} />}
+                  {when && tab === 'events' && <Events chartId={cur.id} setup={{ rings, when, relocate }} onLoad={(e) => { setRings(e.rings); setWhen(e.when); setRelocate(e.relocate); setPlaying(0); }} />}
                 </div>
               </div>
             </div> : !error && <p className="empty">Calculating…</p>}
           </>}
         </main>
       </div>
-      {cur && chart && <div className="paper"><Wheel chart={chart} settings={s} dark={false} caption={caption} svgRef={paper} /><Positions chart={chart} />{chart.cusps && <Houses chart={chart} />}<AspectList chart={chart} /></div>}
+      {cur && chart && <div className="paper"><Wheel chart={chart} settings={s} dark={false} caption={caption} svgRef={paper} rings={extra} network={network} /><Positions chart={chart} />{chart.cusps && <Houses chart={chart} />}<AspectList chart={chart} />{extra.map((r, i) => <section key={i}><h3>{titled(r)}</h3><RingPositions ring={r} index={i} /><CrossList ring={r} index={i} /></section>)}</div>}
       {form && <ChartForm key={form.draft?.id ?? 'new'} draft={form.draft} databases={dbs} defaultDb={dbId} settings={s} onClose={() => setForm(null)}
         onDone={(d, isSaved) => { setForm(null); if (isSaved) { setDbId(d.databaseId); void refreshDbs().catch(() => {}); } open(d); }} />}
     </>
