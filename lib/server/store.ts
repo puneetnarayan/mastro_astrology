@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { curveRunSchema, type CurveRun } from '../astro/curves';
+import { QUESTION_KEYS, type QuestionKey } from '../astro/questions';
 import { DEFAULT_SETTINGS, birthSchema, momentSchema, placeSchema, ringsSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
 import { query } from './db';
 import { HttpError } from './http';
@@ -60,3 +61,14 @@ export async function insertCurve(c: z.infer<typeof curveInput>) {
   return r;
 }
 export const deleteCurve = async (id: string) => (await query('DELETE FROM curve_set WHERE id = $1 RETURNING id', [id])).length > 0;
+
+export type LifeEvent = { id: string; question: QuestionKey; date: string; note: string };
+export const lifeInput = z.object({ chartId: z.uuid(), question: z.enum(QUESTION_KEYS), date: z.iso.date('Enter the date of the event'), note: z.string().trim().max(200) });
+const LIFE = `id, question, to_char(on_date, 'YYYY-MM-DD') AS date, note`;
+export const listLife = (chart: string) => query<LifeEvent>(`SELECT ${LIFE} FROM life_event WHERE chart_id = $1 ORDER BY on_date, created_at`, [chart]);
+export async function insertLife(e: z.infer<typeof lifeInput>) {
+  const [r] = await query<LifeEvent>(`INSERT INTO life_event (chart_id, question, on_date, note) SELECT id, $2, $3, $4 FROM chart WHERE id = $1 RETURNING ${LIFE}`, [e.chartId, e.question, e.date, e.note]);
+  if (!r) throw new HttpError(404, 'Save the chart first');
+  return r;
+}
+export const deleteLife = async (id: string) => (await query('DELETE FROM life_event WHERE id = $1 RETURNING id', [id])).length > 0;

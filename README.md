@@ -22,11 +22,13 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Aspect scan over up to 50 years for seven methods, with changes of sign and house, stations and CSV export
 - Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
 
-## Phase 5 (planned): interpretation and event questions
-- Keywords, synthesis tree, signatures, phrase editor, AI reports, preferences backup, shortcuts, English and French
+## Phase 5: interpretation and event questions
+Planned: keywords, synthesis tree, signatures, phrase editor, AI reports, preferences backup, shortcuts, English and French.
+
+Built:
 - Event question: choose a question (marriage, children, job, property, travel and so on) and a period, and see ranked date windows with the reasons for each
-  - Uses the houses, their rulers and natural significators of the question, not planets alone
-  - Judges in order: natal condition, period (Dasha, Firdar, profection), slow progressions, directions and transits, then fast transits, which only narrow the date and never create a window alone
+  - Uses the house, its ruler and natural significators of the question, not planets alone, with separate Western and Vedic readings
+  - Shows the natal condition, then finds periods (Dasha, Firdar, profection), slow progressions, directions and transits; fast factors only narrow the date and never create a window alone
   - Ranks a window by how many independent methods agree and how rare that is for the same native over a long span, not by adding up points
   - Shows strength and easy or difficult tone separately, and how far the result holds if the birth time is some minutes out
 - Life event check: enter past events, fix the rules first, then compare hits with random dates; the result is shown even when it is no better than chance
@@ -37,6 +39,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions. Primary directions and annual directions have not been compared with Mastro itself.
 Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are checked against `astronomy-engine`. The dominance rules and weights are our own, as the guide does not publish Mastro's.
 Scans are checked against dense sampling with `astronomy-engine`, and resonance rules against the examples in Mastro's guide. Themes, weights and scores of the forecast curves, and the midpoints in each theme, are our own: they will not match Mastro.
+The life event check was tried on 600 random events in 60 made-up charts: it called the result better than chance in 5% of cases at the 5% level, as it should. The rules for event questions follow tradition, but their selection and orbs are our own and are not shown to predict events.
 Data files cover 1800-2399; other dates use the built-in Moshier ephemeris.
 Time zone records before 1970 can be incomplete, so check old birth times.
 
