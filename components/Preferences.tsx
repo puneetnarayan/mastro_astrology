@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { api } from '@/lib/client';
 import { ASPECTS, ASPECT_KEYS, AYANAMSHAS, BODIES, BODY_KEYS, DEFAULT_SETTINGS, HOUSE_SYSTEMS, METHODS, METHOD_KEYS, type HouseSystem, type Method, type Settings } from '@/lib/astro/types';
+import { LANGS, type Lang } from '@/lib/interpret/corpus';
+import { Backup } from './Backup';
 import { MethodOptions } from './ForecastBar';
 import { Glyph } from './Glyph';
 
@@ -28,9 +30,11 @@ export function Preferences({ s, set }: { s: Settings; set: (p: Partial<Settings
         <label>Zodiac<ZodiacSelect s={s} set={set} /></label>
         {chk('trueNode', 'True lunar node (off: mean node)')}{chk('trueLilith', 'True Black Moon (off: mean)')}
         <h3>Appearance</h3>
-        <label>Theme<select value={s.theme} onChange={(e) => set({ theme: e.target.value as Settings['theme'] })}><option value="auto">Same as device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Language<select value={s.language} onChange={(e) => set({ language: e.target.value as Lang })}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Colours<select value={s.theme} onChange={(e) => set({ theme: e.target.value as Settings['theme'] })}><option value="auto">Same as device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
         {chk('ascLeft', 'Ascendant on the left (off: Aries on the left)')}{chk('fullHouseLines', 'House lines to the centre')}{chk('showAspects', 'Show all aspects')}
         <button className="btn small" onClick={() => { if (confirm('Reset all preferences to their defaults?')) set(DEFAULT_SETTINGS); }}>Reset preferences</button>
+        <Backup onSettings={set} />
       </div>
       <div className="card"><h3>Points shown</h3>
         <div className="cols">{BODY_KEYS.map((k) => <label key={k} className="chk"><input type="checkbox" checked={s.bodies.includes(k)} onChange={(e) => set({ bodies: BODY_KEYS.filter((b) => (b === k ? e.target.checked : s.bodies.includes(b))) })} /><Glyph k={k} />{BODIES[k].label}</label>)}{chk('vertex', 'Vertex')}</div>

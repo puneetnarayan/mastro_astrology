@@ -112,7 +112,7 @@ export function ChartForm({ draft, databases, defaultDb, settings, onClose, onDo
           {typeof parsed === 'string' ? parsed : info.error ?? (info.ok ? <>{info.ok.time.offsetLabel} · {fmtUtc(info.ok.time.utc)} UTC{info.ok.time.calendar === 'julian' ? ' (Julian calendar)' : ''}{info.ok.warnings.map((w) => <div key={w}>{w}</div>)}</> : 'Checking…')}
           {(info.ok?.time.ambiguous || f.second2) && <label className="chk"><input type="checkbox" checked={f.second2} onChange={(e) => set('second2', e.target.checked)} />Use the second occurrence</label>}
         </div>
-        <label>Database<select value={f.databaseId} onChange={(e) => set('databaseId', e.target.value)}>{databases.filter((d) => !d.hidden || d.id === f.databaseId).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label>Database<select value={f.databaseId} onChange={(e) => set('databaseId', e.target.value)}>{databases.filter((d) => !d.hidden || d.id === f.databaseId).map((d) => <option key={d.id} value={d.id} data-raw>{d.name}</option>)}</select></label>
         <label>Source of data<input maxLength={500} placeholder="Birth certificate, link…" {...txt('source')} /></label>
         <label className="wide">Notes<textarea rows={2} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></label>
         {error && <p className="wide err" role="alert">{error}</p>}

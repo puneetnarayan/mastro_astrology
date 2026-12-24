@@ -78,3 +78,13 @@ fieldset{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-wrap:wra
 .steps{margin:4px 0 10px}.steps svg{width:100%;height:54px;display:block}.steps figcaption{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
 .dmy{display:grid;grid-template-columns:56px 68px 1fr;gap:4px}
 .tool{grid-template-columns:minmax(0,1fr)}.tool .card.sub{min-width:0}.asks+.hint{margin-top:0}
+/* Interpretation */
+.sig{display:inline-flex;align-items:center;gap:1px}.sigs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.syn{list-style:none;margin:0;padding:0}.syn li{padding:4px 0;border-bottom:1px solid var(--line)}.syn li>div{padding-left:18px;display:flex;flex-wrap:wrap;gap:0 4px}
+.word{background:none;border:0;border-radius:4px;padding:2px 6px;cursor:pointer;color:var(--sub)}.word.main{font-weight:700;color:var(--text)}.word small{margin-left:5px;color:var(--muted);font-weight:400}.word:hover,.word[aria-pressed=true]{background:var(--on)}
+.texts{list-style:none;margin:0;padding:0}.texts li{padding:5px 0;border-bottom:1px solid var(--line)}.texts p{margin:2px 0}.texts .bar{margin:0}
+.editor{max-width:640px;display:grid;gap:8px}.editor label{display:grid;gap:3px}.editor textarea,.editor input{width:100%}
+.filebtn{cursor:pointer;position:relative}.filebtn input{position:absolute;width:1px;height:1px;opacity:0}.filebtn:focus-within{outline:2px solid var(--accent)}
+kbd{font-family:var(--mono,"JetBrains Mono Variable",monospace);font-size:12px}
+.syncol{position:sticky;top:0;align-self:start}@media(max-width:900px){.syncol{position:static}}
+.prefs label.filebtn:not(.chk):not(.row){margin:0;display:inline-block;color:inherit}

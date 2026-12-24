@@ -133,7 +133,7 @@ export function Events({ chartId, setup, onLoad }: { chartId: string | null; set
       {error && <p className="err" role="alert">{error}</p>}
       {list?.length === 0 && <p className="empty">No events yet.</p>}
       {!!list?.length && <table className="grid"><thead><tr><th>Event</th><th>Date</th><th>Wheels</th><th /></tr></thead><tbody>{list.map((e) => (
-        <tr key={e.id}><td><button className="link" onClick={() => onLoad(e.setup)}>{e.name}</button></td><td className="n">{whenText(e.setup.when)}</td><td>{e.setup.rings.map((r) => r.method + (r.method === 'SR' ? ` ${r.year}` : r.method === 'SY' ? ` ${r.name}` : '')).join(', ')}</td>
+        <tr key={e.id}><td><button className="link" onClick={() => onLoad(e.setup)} data-raw>{e.name}</button></td><td className="n">{whenText(e.setup.when)}</td><td>{e.setup.rings.map((r) => r.method + (r.method === 'SR' ? ` ${r.year}` : r.method === 'SY' ? ` ${r.name}` : '')).join(', ')}</td>
           <td><button className="btn small danger" onClick={() => { if (confirm(`Delete the event "${e.name}"?`)) void act(async () => { await api(`/api/events/${e.id}`, 'DELETE'); setList((l) => l!.filter((x) => x.id !== e.id)); }); }}>Delete</button></td></tr>))}</tbody></table>}
     </div>
   );
