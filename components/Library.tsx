@@ -35,7 +35,7 @@ export function Library({ databases, refreshDbs, dbId, setDbId, onOpen, onEdit, 
   return (
     <section className="page">
       <div className="bar">
-        <label className="inline">Database <select value={dbId} onChange={(e) => setDbId(e.target.value)}>{visible.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.count})</option>)}</select></label>
+        <label className="inline">Database <select value={dbId} onChange={(e) => setDbId(e.target.value)}>{visible.map((d) => <option key={d.id} value={d.id} data-raw>{d.name} ({d.count})</option>)}</select></label>
         <button className="btn small" onClick={create}>New database</button>
         <button className="btn small" onClick={rename} disabled={!db || db.builtin}>Rename</button>
         <button className="btn small" onClick={hide} disabled={!other()}>Hide</button>
@@ -51,10 +51,10 @@ export function Library({ databases, refreshDbs, dbId, setDbId, onOpen, onEdit, 
           <thead><tr><th>Name</th><th>Date</th><th>Time</th><th>Place</th><th>Notes</th><th>Actions</th></tr></thead>
           <tbody>{rows.map((c) => (
             <tr key={c.id} onDoubleClick={() => onOpen(c)}>
-              <td><button className="link" onClick={() => onOpen(c)}>{c.name}</button></td><td className="n">{birthDate(c.birth)}</td><td className="n">{birthTime(c.birth)}</td><td>{c.birth.place}</td><td className="wrap">{c.notes}</td>
+              <td><button className="link" onClick={() => onOpen(c)} data-raw>{c.name}</button></td><td className="n">{birthDate(c.birth)}</td><td className="n">{birthTime(c.birth)}</td><td data-raw>{c.birth.place}</td><td className="wrap">{c.notes}</td>
               <td className="acts"><button className="btn small" onClick={() => onEdit(c)}>Edit</button>
                 <button className="btn small" onClick={() => void copy(c, dbId, `${c.name} (copy)`.slice(0, 120))}>Duplicate</button>
-                <select aria-label={`Copy ${c.name} to another database`} value="" onChange={(e) => void copy(c, e.target.value, c.name)}><option value="">Copy to…</option>{databases.filter((d) => d.id !== dbId && !d.hidden).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+                <select aria-label={`Copy ${c.name} to another database`} value="" onChange={(e) => void copy(c, e.target.value, c.name)}><option value="">Copy to…</option>{databases.filter((d) => d.id !== dbId && !d.hidden).map((d) => <option key={d.id} value={d.id} data-raw>{d.name}</option>)}</select>
                 <button className="btn small danger" onClick={() => del(c)}>Delete</button></td>
             </tr>))}</tbody></table></div>)}
     </section>

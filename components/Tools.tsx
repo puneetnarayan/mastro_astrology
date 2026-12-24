@@ -12,6 +12,7 @@ import { whenText, zoneText } from './ForecastBar';
 import { Glyph } from './Glyph';
 import { AskEvent, LifeCheck } from './QuestionTools';
 import { Aspectarium, AspectScan, Curves, MidpointScan } from './SearchTools';
+import { Interpret, PhraseEditor } from './InterpretTools';
 import { Name, Pos } from './Tables';
 import { Load, N, Num, Sel, Table, need } from './ToolParts';
 import { Wheel } from './Wheel';
@@ -23,9 +24,10 @@ export const TOOLS = {
   Calendar: { lunations: 'Lunations', eclipses: 'Eclipses', ephemeris: 'Ephemeris', dates: 'Date conversion' },
   'Search and curves': { aspectarium: 'Dynamic aspectarium', scan: 'Aspect scan', midscan: 'Transiting midpoints', curves: 'Forecast curves' },
   'Event questions': { question: 'Ask about an event', life: 'Life event check' },
+  Interpretation: { interpret: 'Keywords and synthesis', phrases: 'Phrase editor' },
 } as const;
 /** Groups added after v3.0. */
-export const LATER: string[] = ['Search and curves', 'Event questions'];
+export const LATER: string[] = ['Search and curves', 'Event questions', 'Interpretation'];
 export const isLater = (t: ToolKey) => LATER.some((g) => t in TOOLS[g as keyof typeof TOOLS]);
 type K<T> = T extends unknown ? keyof T : never;
 export type ToolKey = K<(typeof TOOLS)[keyof typeof TOOLS]>;
@@ -249,10 +251,10 @@ const VIEWS: Record<ToolKey, (p: V) => ReactNode> = {
   midpoints: Midpoints, trees: (p) => <Midpoints {...p} tree />, dial: DialTool, harmonics: Harmonics, patterns: Patterns, derived: Derived, balance: Balance, dominance: Dominance,
   dignities: day((p) => <Dignities {...p} />), lots: day((p) => <Lots {...p} />), firdar: day((p) => <Firdar {...p} />), dasha: day((p) => <Dasha {...p} />), vedic: day((p) => <Vedic {...p} />),
   declinations: Declinations, planes: Planes, stars: Stars, nodes: Nodes, uranian: Uranian, day: day((p) => <Day {...p} />), lunations: Lunations, eclipses: Eclipses, ephemeris: Ephemeris, dates: Dates,
-  aspectarium: Aspectarium, scan: AspectScan, midscan: MidpointScan, curves: Curves, question: AskEvent, life: LifeCheck,
+  aspectarium: Aspectarium, scan: AspectScan, midscan: MidpointScan, curves: Curves, question: AskEvent, life: LifeCheck, interpret: Interpret, phrases: PhraseEditor,
 };
 /** Tools that always use the natal chart, or none. */
-const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves', 'question', 'life'];
+const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves', 'question', 'life', 'phrases'];
 
 export function Tools({ sources, tool, setTool, searching, ...p }: Props) {
   const [w, setW] = useState(0), [copied, setCopied] = useState(''), box = useRef<HTMLDivElement>(null);

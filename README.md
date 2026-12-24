@@ -23,7 +23,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
 
 ## Phase 5: interpretation and event questions
-Planned: keywords, synthesis tree, signatures, phrase editor, AI reports, preferences backup, shortcuts, English and French.
+Not built: AI reports, which need a paid key.
 
 Built:
 - Event question: choose a question (marriage, children, job, property, travel and so on) and a period, and see ranked date windows with the reasons for each
@@ -32,6 +32,14 @@ Built:
   - Ranks a window by how many independent methods agree and how rare that is for the same native over a long span, not by adding up points
   - Shows strength and easy or difficult tone separately, and how far the result holds if the birth time is some minutes out
 - Life event check: enter past events, fix the rules first, then compare hits with random dates; the result is shown even when it is no better than chance
+- Keywords and synthesis for the natal chart and for moving wheels, in English and French
+  - All texts and keywords are original; none come from Mastro
+  - Keywords are rated by how unlikely it is to meet them that often, given how common they are in our texts, and similar words are grouped beneath the strongest
+  - Click a keyword for its signature (the factors that contain it), or a factor for its keywords
+- Phrase editor: replace any text or its keywords, and restore the standard ones
+- Backup and restore of preferences and own texts (charts are not included)
+- Keyboard shortcuts: press `?` for the list
+- Interface in English or French; long notes and some messages stay in English
 - No forecast of death, illness, or medical, legal or financial outcomes
 
 ## Accuracy
@@ -40,6 +48,7 @@ Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Sw
 Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are checked against `astronomy-engine`. The dominance rules and weights are our own, as the guide does not publish Mastro's.
 Scans are checked against dense sampling with `astronomy-engine`, and resonance rules against the examples in Mastro's guide. Themes, weights and scores of the forecast curves, and the midpoints in each theme, are our own: they will not match Mastro.
 The life event check was tried on 600 random events in 60 made-up charts: it called the result better than chance in 5% of cases at the 5% level, as it should. The rules for event questions follow tradition, but their selection and orbs are our own and are not shown to predict events.
+Keyword scores measure repetition in our own texts and treat factors as independent, which they are not entirely. They rank words; they do not show that a description is true, and they will not match Mastro.
 Data files cover 1800-2399; other dates use the built-in Moshier ephemeris.
 Time zone records before 1970 can be incomplete, so check old birth times.
 
