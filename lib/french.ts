@@ -125,6 +125,7 @@ Speed / day|Vitesse / jour
 Latitude|Latitude
 Declination|Déclinaison
 Right asc.|Asc. droite
+Phase 5: interpretation and event questions|Phase 5 : interprétation et questions d’événement
 Phase 4: search and curves|Phase 4 : recherche et courbes
 Phase 3: tables and specialist tools|Phase 3 : tables et outils spécialisés
 Phase 2: forecasting|Phase 2 : prévision

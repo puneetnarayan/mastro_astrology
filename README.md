@@ -22,7 +22,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Aspect scan over up to 50 years for seven methods, with changes of sign and house, stations and CSV export
 - Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
 
-## Phase 5: interpretation and event questions
+## Phase 5 (v5.0): interpretation and event questions
 Not built: AI reports, which need a paid key.
 
 Built:
