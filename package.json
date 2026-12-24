@@ -1,0 +1,42 @@
+{
+  "name": "mastro-astrology",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "cities": "node scripts/build-cities.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "prebuild": "node scripts/build-cities.mjs",
+    "build": "next build",
+    "vercel-build": "node scripts/build-cities.mjs && next build && node scripts/migrate.mjs",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sweph": "^2.10.4",
+    "tz-lookup": "^6.1.25",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "all-the-cities": "^3.1.0",
+    "astronomy-engine": "^2.1.19",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

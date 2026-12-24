@@ -1,0 +1,36 @@
+import { z } from 'zod';
+import { DEFAULT_SETTINGS, birthSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
+import { query } from './db';
+
+export type Prefs = { settings: Settings; lastChartId: string | null };
+export type ChartDb = { id: string; name: string; builtin: boolean; hidden: boolean; count: number };
+export type SavedChart = { id: string; databaseId: string; name: string; birth: Birth; notes: string; source: string };
+
+export const chartInput = z.object({
+  databaseId: z.uuid(), name: z.string().trim().min(1, 'Enter a name').max(120), birth: birthSchema,
+  notes: z.string().max(10_000), source: z.string().trim().max(500),
+});
+
+/** Merges stored settings over the defaults so settings added later get a value. */
+export function readPrefs(raw: { settings?: unknown; lastChartId?: unknown }): Prefs {
+  const s = (raw.settings ?? {}) as Partial<Settings>;
+  const merged = settingsSchema.safeParse({
+    ...DEFAULT_SETTINGS, ...s, factors: { ...DEFAULT_SETTINGS.factors, ...s.factors }, orbs: { ...DEFAULT_SETTINGS.orbs, ...s.orbs },
+  });
+  return { settings: merged.success ? merged.data : DEFAULT_SETTINGS, lastChartId: typeof raw.lastChartId === 'string' ? raw.lastChartId : null };
+}
+export async function getPrefs() {
+  const [r] = await query<{ preferences: object }>('SELECT preferences FROM account');
+  return readPrefs(r?.preferences ?? {});
+}
+export const listDatabases = () => query<ChartDb>(
+  `SELECT d.id, d.name, d.builtin, d.hidden, count(c.id)::int AS count FROM chart_database d LEFT JOIN chart c ON c.database_id = d.id
+   GROUP BY d.id ORDER BY d.builtin DESC, d.created_at, CASE d.name WHEN 'User' THEN 0 WHEN 'Clients' THEN 1 WHEN 'Public' THEN 2 ELSE 3 END, lower(d.name)`);
+const COLS = 'id, database_id AS "databaseId", name, birth, notes, source';
+export const listCharts = (db: string) => query<SavedChart>(`SELECT ${COLS} FROM chart WHERE database_id = $1 ORDER BY lower(name), created_at`, [db]);
+export const getChart = async (id: string) => (await query<SavedChart>(`SELECT ${COLS} FROM chart WHERE id = $1`, [id]))[0] ?? null;
+export const insertChart = async (c: z.infer<typeof chartInput>) => (await query<SavedChart>(
+  `INSERT INTO chart (database_id, name, birth, notes, source) VALUES ($1,$2,$3,$4,$5) RETURNING ${COLS}`, [c.databaseId, c.name, c.birth, c.notes, c.source]))[0];
+export const updateChart = async (id: string, c: z.infer<typeof chartInput>) => (await query<SavedChart>(
+  `UPDATE chart SET database_id=$2, name=$3, birth=$4, notes=$5, source=$6, updated_at=now() WHERE id=$1 RETURNING ${COLS}`,
+  [id, c.databaseId, c.name, c.birth, c.notes, c.source]))[0] ?? null;
