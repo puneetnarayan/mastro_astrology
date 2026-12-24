@@ -1,4 +1,4 @@
-/** Forecast curves: transits scored by theme. Runs in the browser. The themes, weights and scores are our own; Mastro does not publish its ratings. */
+/** Forecast curves: transits scored by theme. Runs in the browser. The themes, weights and scores are our own; Mastro's guide gives the principle of its ratings (occurrences and rarity of keywords) but not the data. */
 import { z } from 'zod';
 import { midpoints, offMod } from './analysis';
 import { ASPECTS, BODIES, arc, birthSchema, momentSchema, placeSchema, settingsSchema, type AspectKey, type BodyKey, type Point, type PointKey } from './types';

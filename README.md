@@ -22,6 +22,16 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Aspect scan over up to 50 years for seven methods, with changes of sign and house, stations and CSV export
 - Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
 
+## Phase 5 (planned): interpretation and event questions
+- Keywords, synthesis tree, signatures, phrase editor, AI reports, preferences backup, shortcuts, English and French
+- Event question: choose a question (marriage, children, job, property, travel and so on) and a period, and see ranked date windows with the reasons for each
+  - Uses the houses, their rulers and natural significators of the question, not planets alone
+  - Judges in order: natal condition, period (Dasha, Firdar, profection), slow progressions, directions and transits, then fast transits, which only narrow the date and never create a window alone
+  - Ranks a window by how many independent methods agree and how rare that is for the same native over a long span, not by adding up points
+  - Shows strength and easy or difficult tone separately, and how far the result holds if the birth time is some minutes out
+- Life event check: enter past events, fix the rules first, then compare hits with random dates; the result is shown even when it is no better than chance
+- No forecast of death, illness, or medical, legal or financial outcomes
+
 ## Accuracy
 `npm test` compares results with 82 orbs printed by Mastro 8.0.2 for three public charts (within 0.01°) and with the independent `astronomy-engine` library.
 Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions. Primary directions and annual directions have not been compared with Mastro itself.
