@@ -10,6 +10,7 @@ import { BODIES, arc, norm360, pointLabel, signName, type Birth, type BodyKey, t
 import { Dial, Trees, VedicChart } from './Diagrams';
 import { whenText, zoneText } from './ForecastBar';
 import { Glyph } from './Glyph';
+import { AskEvent, LifeCheck } from './QuestionTools';
 import { Aspectarium, AspectScan, Curves, MidpointScan } from './SearchTools';
 import { Name, Pos } from './Tables';
 import { Load, N, Num, Sel, Table, need } from './ToolParts';
@@ -21,9 +22,11 @@ export const TOOLS = {
   Positions: { declinations: 'Declinations', planes: 'Planes, speed, distance', stars: 'Fixed stars', nodes: 'Planetary nodes', uranian: 'Uranian planets', day: 'Day and hours' },
   Calendar: { lunations: 'Lunations', eclipses: 'Eclipses', ephemeris: 'Ephemeris', dates: 'Date conversion' },
   'Search and curves': { aspectarium: 'Dynamic aspectarium', scan: 'Aspect scan', midscan: 'Transiting midpoints', curves: 'Forecast curves' },
+  'Event questions': { question: 'Ask about an event', life: 'Life event check' },
 } as const;
-/** Tools added in v4.0. */
-export const SEARCH_GROUP = 'Search and curves';
+/** Groups added after v3.0. */
+export const LATER: string[] = ['Search and curves', 'Event questions'];
+export const isLater = (t: ToolKey) => LATER.some((g) => t in TOOLS[g as keyof typeof TOOLS]);
 type K<T> = T extends unknown ? keyof T : never;
 export type ToolKey = K<(typeof TOOLS)[keyof typeof TOOLS]>;
 /** A chart to analyse. `at` is missing for wheels that are not a moment in the sky, such as solar arc. */
@@ -246,10 +249,10 @@ const VIEWS: Record<ToolKey, (p: V) => ReactNode> = {
   midpoints: Midpoints, trees: (p) => <Midpoints {...p} tree />, dial: DialTool, harmonics: Harmonics, patterns: Patterns, derived: Derived, balance: Balance, dominance: Dominance,
   dignities: day((p) => <Dignities {...p} />), lots: day((p) => <Lots {...p} />), firdar: day((p) => <Firdar {...p} />), dasha: day((p) => <Dasha {...p} />), vedic: day((p) => <Vedic {...p} />),
   declinations: Declinations, planes: Planes, stars: Stars, nodes: Nodes, uranian: Uranian, day: day((p) => <Day {...p} />), lunations: Lunations, eclipses: Eclipses, ephemeris: Ephemeris, dates: Dates,
-  aspectarium: Aspectarium, scan: AspectScan, midscan: MidpointScan, curves: Curves,
+  aspectarium: Aspectarium, scan: AspectScan, midscan: MidpointScan, curves: Curves, question: AskEvent, life: LifeCheck,
 };
 /** Tools that always use the natal chart, or none. */
-const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves'];
+const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves', 'question', 'life'];
 
 export function Tools({ sources, tool, setTool, searching, ...p }: Props) {
   const [w, setW] = useState(0), [copied, setCopied] = useState(''), box = useRef<HTMLDivElement>(null);
@@ -259,7 +262,7 @@ export function Tools({ sources, tool, setTool, searching, ...p }: Props) {
   const copy = async () => { const t = [...box.current!.querySelectorAll('table')].map((x) => [...x.rows].map((r) => [...r.cells].map((c) => c.textContent!.trim().replace(/\s+/g, ' ')).join('\t')).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(t); setCopied('Copied'); } catch { setCopied('Copying was blocked by the browser'); } };
   return (
     <div className="tools">
-      <nav className="card toolnav" aria-label="Tools">{Object.entries(TOOLS).filter(([g]) => searching || g !== SEARCH_GROUP).map(([g, l]) => <div key={g}><h4>{g}</h4>{Object.entries(l).map(([k, v]) => <button key={k} className={tool === k ? 'on' : ''} aria-current={tool === k ? 'true' : undefined} onClick={() => setTool(k as ToolKey)}>{v}</button>)}</div>)}</nav>
+      <nav className="card toolnav" aria-label="Tools">{Object.entries(TOOLS).filter(([g]) => searching || !LATER.includes(g)).map(([g, l]) => <div key={g}><h4>{g}</h4>{Object.entries(l).map(([k, v]) => <button key={k} className={tool === k ? 'on' : ''} aria-current={tool === k ? 'true' : undefined} onClick={() => setTool(k as ToolKey)}>{v}</button>)}</div>)}</nav>
       <section className="card tool" ref={box}>
         <div className="bar"><h2 className="grow">{name}</h2>{!fixed && sources.length > 1 && <div className="seg" role="group" aria-label="Wheel analysed">{sources.map((x, i) => <button key={i} className="btn small" aria-pressed={src === x} onClick={() => setW(i)}>{x.label}</button>)}</div>}<span role="status">{copied}</span><button className="btn small" onClick={() => void copy()}>Copy tables</button></div>
         <View key={tool} {...p} src={src} first={sources[0]} />

@@ -90,7 +90,7 @@ export const TRADITIONAL = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter'
 export type Trad = (typeof TRADITIONAL)[number];
 export const RULERS: Trad[] = ['mars', 'venus', 'mercury', 'moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'saturn', 'jupiter'];
 export const MODERN_RULERS: BodyKey[] = RULERS.map((r, i) => (({ 7: 'pluto', 10: 'uranus', 11: 'neptune' }) as Record<number, BodyKey>)[i] ?? r);
-const EXALTED: Partial<Record<number, Trad>> = { 0: 'sun', 1: 'moon', 3: 'jupiter', 5: 'mercury', 6: 'saturn', 9: 'mars', 11: 'venus' };
+export const EXALTED: Partial<Record<number, Trad>> = { 0: 'sun', 1: 'moon', 3: 'jupiter', 5: 'mercury', 6: 'saturn', 9: 'mars', 11: 'venus' };
 /** Dorothean triplicity rulers: day, night, participating. By element: fire, earth, air, water. */
 const TRIPLICITY: [Trad, Trad, Trad][] = [['sun', 'jupiter', 'saturn'], ['venus', 'moon', 'mars'], ['saturn', 'mercury', 'jupiter'], ['venus', 'mars', 'moon']];
 /** Egyptian terms: ruler and the degree where its term ends. */

@@ -11,7 +11,7 @@ import { Events, FindDates, Primary, ReturnPanel } from './ForecastPanels';
 import { Library } from './Library';
 import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
 import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
-import { SEARCH_GROUP, TOOLS, Tools, type Source, type ToolKey } from './Tools';
+import { Tools, isLater, type Source, type ToolKey } from './Tools';
 import { Wheel, type Network } from './Wheel';
 
 const VERSIONS = [{ v: 'v4.0', note: 'Phase 4: search and curves' }, { v: 'v3.0', note: 'Phase 3: tables and specialist tools' }, { v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
@@ -89,7 +89,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   }, []);
   const chooseVersion = (v: string) => {
     setVersion(v); setView('chart');
-    if (v !== 'v4.0' && tool in TOOLS[SEARCH_GROUP]) setTool('midpoints');
+    if (v !== 'v4.0' && isLater(tool)) setTool('midpoints');
     if (v === 'v1.0') { setRings([]); setRelocate(null); setTab((x) => (x === 'houses' || x === 'grid' || x === 'aspects' ? x : 'positions')); }
   };
   const now = useCallback(() => { setWhen((w) => w && { ...w, jd: jdNow() }); setFound(''); }, []);
