@@ -15,7 +15,7 @@ export const zoneText = (m: Moment) => { const o = offsetOf(m), a = Math.abs(o);
 export const whenText = (m: Moment) => { const c = localOf(m); return `${fmtDate(c.year, c.month, c.day)} ${p2(c.hour)}:${p2(c.minute)}:${p2(c.second)}`; };
 
 /** Date and time fields. Typing is applied on Enter or when leaving the fields. */
-function DateFields({ when, onChange, onError }: { when: Moment; onChange: (jd: number) => void; onError: (m: string) => void }) {
+export function DateFields({ when, onChange, onError }: { when: Moment; onChange: (jd: number) => void; onError: (m: string) => void }) {
   const c = localOf(when), now = { d: p2(c.day), m: String(c.month), y: String(c.year), t: `${p2(c.hour)}:${p2(c.minute)}:${p2(c.second)}` }, key = JSON.stringify(now);
   const [f, setF] = useState(now);
   useEffect(() => { setF(JSON.parse(key)); }, [key]);

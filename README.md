@@ -17,10 +17,16 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Dignities, Almutens, lots, Firdar, Vimshottari dasha, Vedic charts (D1 and D9)
 - Declinations, planes, fixed stars, planetary nodes, Uranian planets, planetary hours, lunations, eclipses, ephemeris, date conversion
 
+## Phase 4: search and curves
+- Dynamic aspectarium for any pair of wheels: draw chosen aspects, resonances and repetitions, parallels, timeline of a transit
+- Aspect scan over up to 50 years for seven methods, with changes of sign and house, stations and CSV export
+- Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
+
 ## Accuracy
 `npm test` compares results with 82 orbs printed by Mastro 8.0.2 for three public charts (within 0.01°) and with the independent `astronomy-engine` library.
 Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions. Primary directions and annual directions have not been compared with Mastro itself.
 Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are checked against `astronomy-engine`. The dominance rules and weights are our own, as the guide does not publish Mastro's.
+Scans are checked against dense sampling with `astronomy-engine`, and resonance rules against the examples in Mastro's guide. Themes, weights and scores of the forecast curves, and the midpoints in each theme, are our own: they will not match Mastro.
 Data files cover 1800-2399; other dates use the built-in Moshier ephemeris.
 Time zone records before 1970 can be incomplete, so check old birth times.
 

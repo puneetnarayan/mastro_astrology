@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { curveRunSchema, type CurveRun } from '../astro/curves';
 import { DEFAULT_SETTINGS, birthSchema, momentSchema, placeSchema, ringsSchema, settingsSchema, type Birth, type Settings } from '../astro/types';
 import { query } from './db';
 import { HttpError } from './http';
@@ -48,3 +49,14 @@ export async function insertEvent(e: z.infer<typeof eventInput>) {
   return r;
 }
 export const deleteEvent = async (id: string) => (await query('DELETE FROM event WHERE id = $1 RETURNING id', [id])).length > 0;
+
+export type CurveSet = { id: string; name: string; run: CurveRun; createdAt: string };
+export const curveInput = z.object({ chartId: z.uuid(), name: z.string().trim().min(1, 'Enter a description').max(120), run: curveRunSchema });
+const CURVE = 'id, name, run, created_at AS "createdAt"';
+export const listCurves = (chart: string) => query<CurveSet>(`SELECT ${CURVE} FROM curve_set WHERE chart_id = $1 ORDER BY created_at DESC`, [chart]);
+export async function insertCurve(c: z.infer<typeof curveInput>) {
+  const [r] = await query<CurveSet>(`INSERT INTO curve_set (chart_id, name, run) SELECT id, $2, $3 FROM chart WHERE id = $1 RETURNING ${CURVE}`, [c.chartId, c.name, c.run]);
+  if (!r) throw new HttpError(404, 'Save the chart first');
+  return r;
+}
+export const deleteCurve = async (id: string) => (await query('DELETE FROM curve_set WHERE id = $1 RETURNING id', [id])).length > 0;

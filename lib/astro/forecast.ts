@@ -19,10 +19,21 @@ export function solarReturn(jdNatal: number, n: number, precession = false): num
   return jd;
 }
 
+/** Scans ask for the same few returns thousands of times. */
+const kept = new Map<string, number>();
+function keptReturn(jdNatal: number, n: number): number {
+  const id = `${jdNatal}|${n}`, old = kept.get(id);
+  if (old !== undefined) return old;
+  if (kept.size > 1000) kept.clear();
+  const jd = solarReturn(jdNatal, n);
+  kept.set(id, jd);
+  return jd;
+}
+
 /** Completed solar returns and the fraction of the current one. */
 export function solarAge(jdNatal: number, jd: number) {
-  let n = Math.floor((jd - jdNatal) / YEAR + 1e-9), a = solarReturn(jdNatal, n), b = solarReturn(jdNatal, n + 1);
-  if (jd < a - 1e-7) { n--; b = a; a = solarReturn(jdNatal, n); } else if (jd >= b - 1e-7) { n++; a = b; b = solarReturn(jdNatal, n + 1); }
+  let n = Math.floor((jd - jdNatal) / YEAR + 1e-9), a = keptReturn(jdNatal, n), b = keptReturn(jdNatal, n + 1);
+  if (jd < a - 1e-7) { n--; b = a; a = keptReturn(jdNatal, n); } else if (jd >= b - 1e-7) { n++; a = b; b = keptReturn(jdNatal, n + 1); }
   return { n, frac: Math.min(1, Math.max(0, (jd - a) / (b - a))) };
 }
 /** Arc from the natal to the progressed Sun, counted without wrapping. */

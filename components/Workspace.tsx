@@ -190,7 +190,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           {view === 'library' && <><h1>Open a chart</h1><Library databases={dbs} refreshDbs={refreshDbs} dbId={dbId} setDbId={setDbId} onOpen={open} onEdit={(c) => setForm({ draft: c })} onNew={() => setForm({ draft: null })}
             onDeleted={(id) => { setRecent((r) => r.filter((x) => x.id !== id)); if (cur?.id === id) setCur(sky()); }} /></>}
           {view === 'tools' && cur && <><header className="top"><div><h1>{cur.name}</h1><p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(relocate ?? cur.birth)}{when && <> · event date {whenText(when)}</>}</p></div></header>
-            {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} onGo={(jd) => { goTo('TR', jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
+            {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} set={set} birth={cur.birth} relocate={relocate} rings={extra} chartId={cur.id} name={cur.name} onGo={(jd, m = 'TR') => { goTo(m, jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
           {view === 'prefs' && <><h1>Preferences</h1><Preferences s={s} set={set} /></>}
           {view === 'chart' && cur && <>
             <header className="top">

@@ -116,6 +116,7 @@ export const ringsSchema = z.array(ringSchema).max(2);
 const orbs = z.object(Object.fromEntries(ASPECT_KEYS.map((k) => [k, z.object({ show: z.boolean(), orb: z.number().min(0).max(15) })])) as
   Record<AspectKey, z.ZodObject<{ show: z.ZodBoolean; orb: z.ZodNumber }>>);
 
+const orbDeg = z.number().min(0.1).max(10);
 export const settingsSchema = z.object({
   houseSystem: z.enum(Object.keys(HOUSE_SYSTEMS) as [HouseSystem, ...HouseSystem[]]),
   zodiac: z.enum(['tropical', 'sidereal']),
@@ -139,6 +140,9 @@ export const settingsSchema = z.object({
     tpType: z.union([z.literal(1), z.literal(2)]), tpAngles: z.enum(['naibod', 'arc', '361']),
     sdStep: z.number().min(0.01).max(30), sdConverse: z.boolean(), sdContinuous: z.boolean(),
   }),
+  /** Resonances and repetitions between the natal chart and another wheel. Orbs are multiplied by the factor of the slower point. */
+  resonance: z.object({ show: z.boolean(), rule: z.enum(['any', 'group']), force: z.boolean(), natalOrb: orbDeg, ringOrb: orbDeg, repetitions: z.boolean(), repOrb: orbDeg, minMotion: z.number().min(0).max(180) })
+    .default({ show: true, rule: 'any', force: false, natalOrb: 3, ringOrb: 3, repetitions: true, repOrb: 3, minMotion: 10 }),
   ascLeft: z.boolean(),
   fullHouseLines: z.boolean(),
   showAspects: z.boolean(),
@@ -172,6 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   orbSets: { TR: orbSet(2, 1), SP: orbSet(1, 0.5), SA: orbSet(1, 0.5), TP: orbSet(1, 0.5), PF: orbSet(1, 0.5), SD: orbSet(1, 0.5), SR: orbSet(3, 1), SY: orbSet(5, 1.5) },
   home: null,
   forecast: { trConverse: false, spAngles: 'arc', spBija: false, spConverse: false, saConverse: false, tpType: 2, tpAngles: 'naibod', sdStep: 1, sdConverse: false, sdContinuous: false },
+  resonance: { show: true, rule: 'any', force: false, natalOrb: 3, ringOrb: 3, repetitions: true, repOrb: 3, minMotion: 10 },
   ascLeft: true, fullHouseLines: false, showAspects: true, theme: 'auto',
 };
 

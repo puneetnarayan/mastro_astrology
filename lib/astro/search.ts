@@ -7,12 +7,12 @@ type Fn = (jd: number) => number | null;
 export type Hit = { jd: number; target: number };
 
 /** Root of a function that changes sign between a and b. */
-function bisect(g: (t: number) => number, a: number, b: number): number {
+export function bisect(g: (t: number) => number, a: number, b: number): number {
   const up = g(a) < 0;
   for (let i = 0; i < 60 && Math.abs(b - a) > 1e-8; i++) { const m = (a + b) / 2; if (g(m) < 0 === up) a = m; else b = m; }
   return (a + b) / 2;
 }
-const slope = (f: Fn, t: number, h: number) => { const a = f(t - h), b = f(t + h); return a === null || b === null ? null : arc(a, b); };
+export const slope = (f: Fn, t: number, h: number) => { const a = f(t - h), b = f(t + h); return a === null || b === null ? null : arc(a, b); };
 
 /** Next (dir 1) or previous (dir -1) moment when the longitude `f` reaches one of the targets. Turning points inside a step are handled. */
 export function findCrossing(f: Fn, targets: number[], from: number, dir: 1 | -1, step: number, end: number): Hit | null {
@@ -46,16 +46,16 @@ export function findStation(f: Fn, from: number, dir: 1 | -1, step: number, end:
 }
 
 /** Step short enough to separate two turning points of the body, in days of its own motion. */
-const ownStep = (key: PointKey, s: Settings) => (!(key in BODIES) ? 0.02 : key === 'moon' || (s.trueNode && /ode$/.test(key)) || (s.trueLilith && key === 'lilith') ? 0.5 : key === 'sun' || key === 'mercury' || key === 'venus' ? 2 : 5);
+export const ownStep = (key: PointKey, s: Settings) => (!(key in BODIES) ? 0.02 : key === 'moon' || (s.trueNode && /ode$/.test(key)) || (s.trueLilith && key === 'lilith') ? 0.5 : key === 'sun' || key === 'mercury' || key === 'venus' ? 2 : 5);
 
 /** Search step and limit for a wheel, in days of the event date. */
-function range(m: Method, key: PointKey, jd0: number, from: number, dir: 1 | -1, s: Settings) {
+export function range(m: Method, key: PointKey, jd0: number, from: number, dir: 1 | -1, s: Settings) {
   if (m === 'TR') return { step: ownStep(key, s), end: from + dir * (key in BODIES ? 300 * YEAR : 3) };
   const own = ownStep(key, s), quotidian = !(key in BODIES);
   const step = m === 'SP' ? (quotidian && s.forecast.spAngles !== '361' ? 1 : own) * YEAR : m === 'TP' ? (quotidian && s.forecast.tpAngles !== '361' ? 1 : own) * MONTH : YEAR / 2;
   return { step, end: dir > 0 ? jd0 + 130 * YEAR : jd0 };
 }
-function stepped(m: Method, s: Settings) {
+export function stepped(m: Method, s: Settings) {
   if (m === 'SD' && !s.forecast.sdContinuous) throw new BirthDataError('Annual symbolic directions move in steps. Choose continuous motion in the options to search for a date.');
   if (m === 'TP' && s.forecast.tpType === 1) throw new BirthDataError('Type 1 tertiary progressions move in steps. Choose type 2 in the options to search for a date.');
 }
