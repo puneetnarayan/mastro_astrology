@@ -93,32 +93,45 @@ export const MODERN_RULERS: BodyKey[] = RULERS.map((r, i) => (({ 7: 'pluto', 10:
 export const EXALTED: Partial<Record<number, Trad>> = { 0: 'sun', 1: 'moon', 3: 'jupiter', 5: 'mercury', 6: 'saturn', 9: 'mars', 11: 'venus' };
 /** Dorothean triplicity rulers: day, night, participating. By element: fire, earth, air, water. */
 const TRIPLICITY: [Trad, Trad, Trad][] = [['sun', 'jupiter', 'saturn'], ['venus', 'moon', 'mars'], ['saturn', 'mercury', 'jupiter'], ['venus', 'mars', 'moon']];
-/** Egyptian terms: ruler and the degree where its term ends. */
+/** Terms: ruler and the degree where its term ends. */
 const L: Record<string, Trad> = { J: 'jupiter', V: 'venus', M: 'mercury', A: 'mars', S: 'saturn' };
-export const TERMS = ['J6V12M20A25S30', 'V8M14J22S27A30', 'M6J12V17A24S30', 'A7V13M19J26S30', 'J6V11S18M24A30', 'M7V17J21A28S30', 'S6M14J21V28A30', 'A7V11M19J24S30', 'J12V17M21S26A30', 'M7J14V22S26A30', 'M7V13J20A25S30', 'V12J16M19A28S30']
-  .map((t) => [...t.matchAll(/([A-Z])(\d+)/g)].map((m) => ({ ruler: L[m[1]], end: Number(m[2]) })));
+const terms = (l: string[]) => l.map((t) => [...t.matchAll(/([A-Z])(\d+)/g)].map((m) => ({ ruler: L[m[1]], end: Number(m[2]) })));
+export const TERMS = {
+  egyptian: terms(['J6V12M20A25S30', 'V8M14J22S27A30', 'M6J12V17A24S30', 'A7V13M19J26S30', 'J6V11S18M24A30', 'M7V17J21A28S30', 'S6M14J21V28A30', 'A7V11M19J24S30', 'J12V17M21S26A30', 'M7J14V22S26A30', 'M7V13J20A25S30', 'V12J16M19A28S30']),
+  /** As printed by Lilly under Ptolemy's name. */
+  ptolemaic: terms(['J6V14M21A26S30', 'V8M15J22S26A30', 'M7J14V21S25A30', 'A6J13M20V27S30', 'S6M13V19J25A30', 'M7V13J18S24A30', 'S6V11J19M24A30', 'A6J14V21M27S30', 'J8V14M19S25A30', 'V6M12J19A25S30', 'S6M12V20J25A30', 'V8J14M20A26S30']),
+};
+export type DignityOptions = { terms: keyof typeof TERMS; allTriplicity: boolean };
+export const DIGNITY_DEFAULT: DignityOptions = { terms: 'egyptian', allTriplicity: false };
 export const CHALDEAN: Trad[] = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'];
 export const DIGNITY = { domicile: 5, exaltation: 4, triplicity: 3, term: 2, face: 1 } as const;
 export type Dignity = keyof typeof DIGNITY;
-export function dignities(lon: number, day: boolean): Record<Dignity, Trad | null> {
+export function dignities(lon: number, day: boolean, o = DIGNITY_DEFAULT): Record<Dignity, Trad | null> {
   const s = signOf(lon), d = norm360(lon) - s * 30;
   return {
     domicile: RULERS[s], exaltation: EXALTED[s] ?? null, triplicity: TRIPLICITY[s % 4][day ? 0 : 1],
-    term: TERMS[s].find((t) => d < t.end)!.ruler, face: CHALDEAN[(2 + s * 3 + Math.floor(d / 10)) % 7],
+    term: TERMS[o.terms][s].find((t) => d < t.end)!.ruler, face: CHALDEAN[(2 + s * 3 + Math.floor(d / 10)) % 7],
   };
 }
 export const debility = (k: Trad, lon: number) => { const o = (signOf(lon) + 6) % 12; return RULERS[o] === k ? 'Detriment' : EXALTED[o] === k ? 'Fall' : null; };
 
 /** Accidental points by house, 1 to 12, as given for Ibn Ezra's almuten. */
 const HOUSE_POINTS = [12, 6, 3, 9, 7, 1, 10, 4, 5, 11, 8, 2];
-export type AlmutenRow = { label: string; lon: number; by: Record<Dignity, Trad | null> };
-export function almuten(pts: Point[], cusps: number[], day: boolean, syzygy: number, dayRuler: Trad | null, hourRuler: Trad | null) {
+export type AlmutenRow = { label: string; lon: number; by: Record<Dignity, Trad | null>; points: Record<Trad, number> };
+/** Points of each planet for one place: its dignities there. With `allTriplicity` the day, night and participating rulers all count. */
+export function placePoints(lon: number, day: boolean, o = DIGNITY_DEFAULT): Record<Trad, number> {
+  const by = dignities(lon, day, o), p = Object.fromEntries(TRADITIONAL.map((k) => [k, 0])) as Record<Trad, number>;
+  for (const d of Object.keys(DIGNITY) as Dignity[]) for (const k of d === 'triplicity' && o.allTriplicity ? TRIPLICITY[signOf(lon) % 4] : [by[d]]) if (k) p[k] += DIGNITY[d];
+  return p;
+}
+export function almuten(pts: Point[], cusps: number[], day: boolean, syzygy: number, dayRuler: Trad | null, hourRuler: Trad | null, o: DignityOptions & { mc?: boolean; accidental?: boolean } = DIGNITY_DEFAULT) {
   const asc = lonOf(pts, 'asc')!, sn = lonOf(pts, 'sun')!, moon = lonOf(pts, 'moon')!;
-  const rows: AlmutenRow[] = ([['Sun', sn], ['Moon', moon], ['Ascendant', asc], ['Lot of Fortune', norm360(asc + (day ? moon - sn : sn - moon))], ['Previous New or Full Moon', syzygy]] as const).map(([label, lon]) => ({ label, lon, by: dignities(lon, day) }));
+  const places: [string, number][] = [['Sun', sn], ['Moon', moon], ['Ascendant', asc], ...(o.mc ? [['Midheaven', lonOf(pts, 'mc')!] as [string, number]] : []), ['Lot of Fortune', norm360(asc + (day ? moon - sn : sn - moon))], ['Previous New or Full Moon', syzygy]];
+  const rows: AlmutenRow[] = places.map(([label, lon]) => ({ label, lon, by: dignities(lon, day, o), points: placePoints(lon, day, o) }));
   const scores = TRADITIONAL.map((k) => {
-    const essential = rows.reduce((t, r) => t + (Object.keys(DIGNITY) as Dignity[]).reduce((u, d) => u + (r.by[d] === k ? DIGNITY[d] : 0), 0), 0);
+    const essential = rows.reduce((t, r) => t + r.points[k], 0);
     const lon = lonOf(pts, k), house = lon === undefined ? 0 : HOUSE_POINTS[houseIn(lon, cusps) - 1], time = (dayRuler === k ? 7 : 0) + (hourRuler === k ? 6 : 0);
-    return { key: k, essential, house, time, total: essential + house + time };
+    return { key: k, essential, house, time, total: essential + (o.accidental ? house + time : 0) };
   }).sort((a, b) => b.total - a.total);
   return { rows, scores };
 }
@@ -155,21 +168,19 @@ export function balance(pts: Point[], cusps: number[] | null) {
       group('Hemisphere', ['Below the horizon', 'Above the horizon'], (p) => { const h = house(p); return h && (h > 6 ? 1 : 0); }), group('Side', ['East', 'West'], (p) => { const h = house(p); return h && (h >= 4 && h <= 9 ? 1 : 0); })] : []),
   ].map((g) => ({ ...g, rows: g.rows }));
 }
-/** Our own rules and weights: the guide gives only the orbs, the rulerships and the house system. */
+/** The rules and weights of the "adjusted planetary dominance" (Godbout and Coron), as shown on page 87 of Mastro's guide. */
 export const DOMINANCE = [
-  ['Rules the Ascendant', 6], ['Within 10° of the Ascendant or Midheaven', 6], ['Within 10° of the Descendant or Imum Coeli', 4], ['Rules the Sun sign', 4], ['Rules the Moon sign', 3], ['Rules the Midheaven', 3],
-  ['In house 1, 4, 7 or 10', 3], ['In its own sign', 3], ['Major aspect to the Sun', 3], ['Major aspect to the Moon', 3], ['Major aspect to the Ascendant or Midheaven', 3], ['Major aspect to the ruler of the Ascendant', 2], ['Five or more major aspects', 2],
+  ['Major aspect to the Moon', 8.3], ['Five or more major aspects', 8.2], ['Rules the Ascendant', 7.6], ['In the 12th house', 5.3], ['Rules the Descendant', 5.2], ['Major aspect to the Ascendant', 4.7], ['Within 5° of the middle of the 9th house', 1.9],
 ] as const;
-export function dominance(pts: Point[], cusps: number[] | null) {
-  const list = pts.filter((p) => (PLANETS10 as readonly string[]).includes(p.key)), at = (k: PointKey) => pts.find((p) => p.key === k), asc = at('asc')?.lon, mc = at('mc')?.lon;
+/** Signs are tropical and houses Placidus: `shift` turns the longitudes given into tropical ones. */
+export function dominance(pts: Point[], cusps: number[] | null, shift = 0) {
+  const list = pts.filter((p) => (PLANETS10 as readonly string[]).includes(p.key)), asc = lonOf(pts, 'asc');
   const orb: [number, number][] = [[0, 10], [60, 6], [90, 8], [120, 8], [180, 10]], major = (a: number, b: number) => orb.some(([x, o]) => Math.abs(Math.abs(arc(a, b)) - x) <= o);
-  const near = (p: Point, x: number | undefined, d = 0) => x !== undefined && Math.abs(arc(p.lon, x + d)) <= 10, rules = (k: PointKey, x: number | undefined) => x !== undefined && MODERN_RULERS[signOf(x)] === k;
-  const ruler = asc === undefined ? null : MODERN_RULERS[signOf(asc)], hits = (p: Point, k: PointKey | null) => { const q = k && at(k); return !!q && q.key !== p.key && major(p.lon, q.lon); };
+  const hits = (p: Point, k: PointKey) => { const q = lonOf(pts, k); return q !== undefined && k !== p.key && major(p.lon, q); }, rules = (k: PointKey, x: number) => asc !== undefined && MODERN_RULERS[signOf(asc + shift + x)] === k;
+  const ninth = cusps && midpoint(cusps[8], cusps[9]), partners = [...list, ...pts.filter((q) => q.key === 'asc' || q.key === 'mc')];
   const rows = list.map((p) => {
-    const others = [...list, ...pts.filter((q) => q.key === 'asc' || q.key === 'mc')].filter((q) => q.key !== p.key && major(p.lon, q.lon)).length, h = cusps && houseIn(p.lon, cusps);
-    const marks = [rules(p.key, asc), near(p, asc) || near(p, mc), near(p, asc, 180) || near(p, mc, 180), rules(p.key, at('sun')?.lon), rules(p.key, at('moon')?.lon), rules(p.key, mc), !!h && (h - 1) % 3 === 0,
-      MODERN_RULERS[signOf(p.lon)] === p.key || RULERS[signOf(p.lon)] === p.key, hits(p, 'sun'), hits(p, 'moon'), hits(p, 'asc') || hits(p, 'mc'), hits(p, ruler), others >= 5];
-    return { key: p.key, marks, score: marks.reduce((t, m, i) => t + (m ? DOMINANCE[i][1] : 0), 0) };
+    const marks = [hits(p, 'moon'), partners.filter((q) => q.key !== p.key && major(p.lon, q.lon)).length >= 5, rules(p.key, 0), !!cusps && houseIn(p.lon, cusps) === 12, rules(p.key, 180), hits(p, 'asc'), ninth !== null && Math.abs(arc(p.lon, ninth)) <= 5];
+    return { key: p.key, marks, score: marks.reduce((t, m, i) => t + (m ? DOMINANCE[i][1] * 10 : 0), 0) / 10 };
   });
   const total = rows.reduce((t, r) => t + r.score, 0) || 1;
   return rows.map((r) => ({ ...r, share: r.score / total })).sort((a, b) => b.score - a.score);

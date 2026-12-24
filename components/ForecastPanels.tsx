@@ -80,7 +80,7 @@ export function Primary({ birth, relocate, when, s, onGo }: Base & { onGo: (jd: 
       {rows && (rows.length ? <table className="grid"><thead><tr><th>Promissor</th><th>Aspect</th><th>Significator</th><th>Arc</th><th>Age</th><th>Date</th></tr></thead><tbody>{rows.map((r, i) => (
         <tr key={i} className={r === soon ? 'on' : ''} title={r === soon ? 'Next direction after the event date' : undefined}><td><Name k={r.promissor} /></td><td><span className={`nm asp-${ASPECTS[r.aspect].nature}`}><Glyph k={r.aspect} size={14} />{ASPECTS[r.aspect].label}{r.side && ` ${r.side}`}</span></td><td><Name k={r.significator} /></td>
           <td className="n">{dms(r.arc)}</td><td className="n">{r.age.toFixed(2)}</td><td className="n"><button className="link" onClick={() => onGo(r.jd)}>{whenText({ ...when, jd: r.jd }).slice(0, -9)}</button></td></tr>))}</tbody></table> : <p className="empty">No directions up to this age.</p>)}
-      <p className="hint">D and S: dexter and sinister aspect of the promissor. In zodiaco uses points without latitude. The next direction after the event date is outlined.</p>
+      <p className="hint">D and S: dexter and sinister aspect of the promissor. In zodiaco uses points without latitude. Compared with Mastro: some mundane aspects with Venus, Saturn and Jupiter fall on other dates, and Mastro's Naibod dates come before Ptolemy's, ours after. The next direction after the event date is outlined.</p>
     </div>
   );
 }

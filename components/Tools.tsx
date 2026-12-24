@@ -14,7 +14,7 @@ import { AskEvent, LifeCheck } from './QuestionTools';
 import { Aspectarium, AspectScan, Curves, MidpointScan } from './SearchTools';
 import { Interpret, PhraseEditor } from './InterpretTools';
 import { Name, Pos } from './Tables';
-import { Load, N, Num, Sel, Table, need } from './ToolParts';
+import { Load, N, Num, Sel, Table, need, useKept } from './ToolParts';
 import { Wheel } from './Wheel';
 
 export const TOOLS = {
@@ -105,8 +105,11 @@ function Balance({ src }: V) {
     <div className="cards">{g.map((x) => { const max = Math.max(1, ...x.rows.map((r) => r.score)); return <div key={x.title}><h3>{x.title}</h3><Table head={['', 'Points', 'Score']} rows={x.rows.map((r) => [r.name, <Glyphs l={r.points} />, <span className="meter"><i style={{ width: `${(r.score / max) * 60}px` }} /><N>{r.score}</N></span>])} /></div>; })}</div></>;
 }
 function Dominance({ src, s }: V) {
-  const day = useTool<DayData>(src.at, s, { kind: 'day' }), rows = X.dominance(src.points, src.cusps ? day.data?.placidus ?? src.cusps : null);
-  return <><p className="hint">Orbs, modern rulers and Placidus houses follow Mastro's guide. The guide does not list its weights, so the rules and weights below are our own and results can differ from Mastro.</p>
+  const day = useTool<DayData>(src.at, s, { kind: 'day' }), sidereal = s.zodiac === 'sidereal';
+  if (src.at && !day.data) return <Load error={day.error} />;
+  if (sidereal && !day.data) return need(NO_SKY);
+  const rows = X.dominance(src.points, src.cusps ? day.data?.placidus ?? src.cusps : null, sidereal ? day.data!.ayanamsha : 0);
+  return <><p className="hint">The rules and weights are those shown in Mastro's guide (adjusted planetary dominance, by Godbout and Coron). They always use tropical signs, modern rulers and Placidus houses.</p>
     <Table head={['Rule', 'Weight', ...rows.map((r) => <Glyph key={r.key} k={r.key} size={17} title={pointLabel(r.key)} />)]} rows={[...X.DOMINANCE.map(([label, w], i) => [label, <N>{w}</N>, ...rows.map((r) => (r.marks[i] ? '✓' : ''))]), [<b>Score</b>, '', ...rows.map((r) => <b><N>{r.score}</N></b>)], [<b>Share</b>, '', ...rows.map((r) => <N>{Math.round(r.share * 100)}%</N>)]]} />
     {!src.cusps && <p className="note">Without a birth time, rules that use angles and houses are not counted.</p>}</>;
 }
@@ -116,14 +119,16 @@ const local = (at: Moment, jd: number | null) => (jd === null ? '–' : whenText
 
 function Dignities({ src, d }: DayProps) {
   const day = d.day, l = src.points.filter((p) => (X.TRADITIONAL as readonly string[]).includes(p.key)), cap = Object.keys(X.DIGNITY) as X.Dignity[];
-  const a = src.cusps && X.almuten(src.points, src.cusps, day, d.syzygy.lon, d.dayRuler, d.hourRuler);
-  return <><h3>Essential dignities ({day ? 'day' : 'night'} chart)</h3>
-    <Table head={['Planet', 'Position', 'Domicile 5', 'Exaltation 4', 'Triplicity 3', 'Term 2', 'Face 1', 'Own score', 'Debility']} rows={l.map((p) => { const g = X.dignities(p.lon, day), own = cap.reduce((t, k) => t + (g[k] === p.key ? X.DIGNITY[k] : 0), 0); return [<Name k={p.key} />, <Pos lon={p.lon} />, ...cap.map((k) => g[k] ? <span className={g[k] === p.key ? 'hit' : ''}><Name k={g[k]!} /></span> : '–'), <N>{own}</N>, X.debility(p.key as X.Trad, p.lon) ?? (own ? '' : 'Peregrine')]; })} />
+  const [o, setO] = useKept('almuten', () => ({ terms: 'egyptian' as keyof typeof X.TERMS, allTriplicity: false, mc: false, accidental: false })), a = src.cusps && X.almuten(src.points, src.cusps, day, d.syzygy.lon, d.dayRuler, d.hourRuler, o);
+  const Chk = ({ k, label }: { k: 'allTriplicity' | 'mc' | 'accidental'; label: string }) => <label className="chk"><input type="checkbox" checked={o[k]} onChange={(e) => setO({ ...o, [k]: e.target.checked })} />{label}</label>;
+  return <><div className="bar"><label className="inline">Terms <select value={o.terms} onChange={(e) => setO({ ...o, terms: e.target.value as keyof typeof X.TERMS })}><option value="egyptian">Egyptian</option><option value="ptolemaic">Ptolemy</option></select></label><Chk k="allTriplicity" label="All three triplicity rulers" /><Chk k="mc" label="Count the Midheaven" /><Chk k="accidental" label="Add house, day and hour points" /></div>
+    <h3>Essential dignities ({day ? 'day' : 'night'} chart)</h3>
+    <Table head={['Planet', 'Position', 'Domicile 5', 'Exaltation 4', 'Triplicity 3', 'Term 2', 'Face 1', 'Own score', 'Debility']} rows={l.map((p) => { const g = X.dignities(p.lon, day, o), own = X.placePoints(p.lon, day, o)[p.key as X.Trad]; return [<Name k={p.key} />, <Pos lon={p.lon} />, ...cap.map((k) => g[k] ? <span className={g[k] === p.key ? 'hit' : ''}><Name k={g[k]!} /></span> : '–'), <N>{own}</N>, X.debility(p.key as X.Trad, p.lon) ?? (own ? '' : 'Peregrine')]; })} />
     <h3>Almuten of the chart</h3>{!a ? need(NO_TIME) : <>
       <p>Strongest planet: <b>{pointLabel(a.scores[0].key)}</b>{a.scores[1].total === a.scores[0].total && `, equal with ${pointLabel(a.scores[1].key)}`}.</p>
-      <div className="two"><Table head={['Planet', 'Dignities', 'House', 'Day and hour', 'Total']} rows={a.scores.map((r) => [<Name k={r.key} />, <N>{r.essential}</N>, <N>{r.house}</N>, <N>{r.time}</N>, <b><N>{r.total}</N></b>])} />
-        <Table head={['Place', 'Position', 'Dom.', 'Exalt.', 'Tripl.', 'Term', 'Face']} rows={a.rows.map((r) => [r.label, <Pos lon={r.lon} />, ...cap.map((k) => r.by[k] ? <Glyph k={r.by[k]!} title={pointLabel(r.by[k]!)} /> : '–')])} /></div></>}
-    <p className="hint">Egyptian terms, Dorothean triplicities (day or night ruler) and Chaldean faces. The Almuten follows the method usually credited to Ibn Ezra: five places, house points, 7 for the ruler of the day and 6 for the ruler of the hour. Authors differ on details, so compare with Mastro's own options.</p></>;
+      <div className="two"><Table head={['Planet', 'Dignities', ...(o.accidental ? ['House', 'Day and hour', 'Total'] : [])]} rows={a.scores.map((r) => [<Name k={r.key} />, <N>{r.essential}</N>, ...(o.accidental ? [<N>{r.house}</N>, <N>{r.time}</N>, <b><N>{r.total}</N></b>] : [])])} />
+        <Table head={['Place', 'Position', ...X.CHALDEAN.map((k) => <Glyph key={k} k={k} title={pointLabel(k)} />), 'Strongest']} rows={a.rows.map((r) => { const m = Math.max(...Object.values(r.points)); return [r.label, <Pos lon={r.lon} />, ...X.CHALDEAN.map((k) => (r.points[k] ? <N>{r.points[k]}</N> : '')), X.CHALDEAN.filter((k) => r.points[k] === m).map((k) => pointLabel(k)).join(', ')]; })} /></div></>}
+    <p className="hint">By default the Almuten counts essential dignities at five places, as Mastro does. The house, day and hour points follow the method usually credited to Ibn Ezra. Triplicity rulers are those of Dorotheus; the other lists that Mastro offers (Morin, Schöner, Ptolemy) are not included.</p></>;
 }
 function Lots({ src, d, first: _f }: DayProps) {
   const [a, setA] = useState<string>('asc'), [b, setB] = useState<string>('jupiter'), [c, setC] = useState<string>('sun');

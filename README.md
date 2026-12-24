@@ -43,8 +43,15 @@ Built:
 
 ## Accuracy
 `npm test` compares results with 82 orbs printed by Mastro 8.0.2 for three public charts (within 0.01°) and with the independent `astronomy-engine` library.
-Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions. Primary directions and annual directions have not been compared with Mastro itself.
-Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are checked against `astronomy-engine`. The dominance rules and weights are our own, as the guide does not publish Mastro's.
+Forecasting is checked against `astronomy-engine` (phases, equinox, sunrise), Swiss Ephemeris house cusps, and the examples in Mastro's user guide for symbolic directions.
+Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are checked against `astronomy-engine`.
+`tests/mastro.test.ts` compares results with the tables printed in the screenshots of Mastro's own guide:
+- The guide does not state the birth data of its examples, so the moment (and for Paris the place) was fitted to the printed values.
+- Annual directions, Firdar, dominance and Almuten agree in every row that was compared. Firdar dates can differ by a day.
+- Primary directions (semi-arc, in mundo): conjunctions, the Descendant and aspects among the Moon, Mercury, Mars and Jupiter agree within 0.02°. The other 13 rows shown (aspects with Venus or Saturn, and converse Jupiter to Mercury) do not, and we do not know Mastro's rule for them.
+- Naibod dates: Mastro places them before Ptolemy's, ours after. Ours is the usual key (0°59′08″ of arc for one year).
+- Lots: only the formula of Fortune, day and night, is confirmed.
+
 Scans are checked against dense sampling with `astronomy-engine`, and resonance rules against the examples in Mastro's guide. Themes, weights and scores of the forecast curves, and the midpoints in each theme, are our own: they will not match Mastro.
 The life event check was tried on 600 random events in 60 made-up charts: it called the result better than chance in 5% of cases at the 5% level, as it should. The rules for event questions follow tradition, but their selection and orbs are our own and are not shown to predict events.
 Keyword scores measure repetition in our own texts and treat factors as independent, which they are not entirely. They rank words; they do not show that a description is true, and they will not match Mastro.
