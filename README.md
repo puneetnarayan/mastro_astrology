@@ -17,7 +17,7 @@ A private, single-user web app for astrological charts. It is an independent imp
 - Dignities, Almutens, lots, Firdar, Vimshottari dasha, Vedic charts (D1 and D9)
 - Declinations, planes, fixed stars, planetary nodes, Uranian planets, planetary hours, lunations, eclipses, ephemeris, date conversion
 
-## Phase 4: search and curves
+## Phase 4 (v4.0): search and curves
 - Dynamic aspectarium for any pair of wheels: draw chosen aspects, resonances and repetitions, parallels, timeline of a transit
 - Aspect scan over up to 50 years for seven methods, with changes of sign and house, stations and CSV export
 - Transiting midpoints by theme or planet; forecast curves with maximums, timeline and saved sets
