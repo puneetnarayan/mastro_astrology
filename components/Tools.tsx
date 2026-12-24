@@ -6,11 +6,13 @@ import { dms, fmtDate } from '@/lib/format';
 import { UNITS, jdFromLocal, localOf, type Unit } from '@/lib/astro/moment';
 import type { DayData, Eclipse, EphemerisRow, Extra, Lunation, NodeRow, Star } from '@/lib/astro/sky';
 import { civilDate, julianDay } from '@/lib/astro/time';
-import { BODIES, arc, norm360, pointLabel, signName, type BodyKey, type ChartResult, type Moment, type Point, type PointKey, type Settings } from '@/lib/astro/types';
+import { BODIES, arc, norm360, pointLabel, signName, type Birth, type BodyKey, type ChartResult, type Method, type Moment, type Place, type Point, type PointKey, type RingResult, type Settings } from '@/lib/astro/types';
 import { Dial, Trees, VedicChart } from './Diagrams';
 import { whenText, zoneText } from './ForecastBar';
 import { Glyph } from './Glyph';
+import { Aspectarium, AspectScan, Curves, MidpointScan } from './SearchTools';
 import { Name, Pos } from './Tables';
+import { Load, N, Num, Sel, Table, need } from './ToolParts';
 import { Wheel } from './Wheel';
 
 export const TOOLS = {
@@ -18,15 +20,16 @@ export const TOOLS = {
   'Traditional and Vedic': { dignities: 'Dignities and Almutens', lots: 'Lots', firdar: 'Firdar', dasha: 'Dasha', vedic: 'Vedic chart' },
   Positions: { declinations: 'Declinations', planes: 'Planes, speed, distance', stars: 'Fixed stars', nodes: 'Planetary nodes', uranian: 'Uranian planets', day: 'Day and hours' },
   Calendar: { lunations: 'Lunations', eclipses: 'Eclipses', ephemeris: 'Ephemeris', dates: 'Date conversion' },
+  'Search and curves': { aspectarium: 'Dynamic aspectarium', scan: 'Aspect scan', midscan: 'Transiting midpoints', curves: 'Forecast curves' },
 } as const;
 type K<T> = T extends unknown ? keyof T : never;
 export type ToolKey = K<(typeof TOOLS)[keyof typeof TOOLS]>;
 /** A chart to analyse. `at` is missing for wheels that are not a moment in the sky, such as solar arc. */
 export type Source = { label: string; points: Point[]; cusps: number[] | null; at: Moment | null };
-type Props = { sources: Source[]; natal: ChartResult; s: Settings; dark: boolean; when: Moment; tool: ToolKey; setTool: (t: ToolKey) => void; onGo: (jd: number) => void };
-type V = Omit<Props, 'sources' | 'tool' | 'setTool'> & { src: Source; first: Source };
+type Props = { sources: Source[]; natal: ChartResult; s: Settings; dark: boolean; when: Moment; tool: ToolKey; setTool: (t: ToolKey) => void; onGo: (jd: number, m?: Method) => void;
+  set: (p: Partial<Settings>) => void; birth: Birth; relocate: Place | null; rings: RingResult[]; chartId: string | null; name: string };
+export type V = Omit<Props, 'sources' | 'tool' | 'setTool'> & { src: Source; first: Source };
 
-const need = (t: string) => <p className="empty">{t}</p>;
 const NO_TIME = 'This needs a birth time.', NO_SKY = 'This wheel is not a moment in the sky. Choose the natal chart or a transit, progression, return or synastry wheel.';
 function useTool<T>(at: Moment | null, s: Settings, tool: object): { data: T | null; error: string } {
   const [r, setR] = useState<{ key: string; data: T | null; error: string }>({ key: '', data: null, error: '' }), key = JSON.stringify({ at, settings: s, tool });
@@ -39,14 +42,6 @@ function useTool<T>(at: Moment | null, s: Settings, tool: object): { data: T | n
   }, [key]);
   return r.key === key || (r.data && !r.error && JSON.stringify(tool) === JSON.stringify(JSON.parse(r.key).tool)) ? r : { data: null, error: '' };
 }
-const Load = ({ error }: { error: string }) => (error ? <p className="err" role="alert">{error}</p> : need('Calculating…'));
-const Sel = ({ label, value, set, options }: { label: string; value: string; set: (v: string) => void; options: (readonly [string, string])[] }) => <label>{label}<select value={value} onChange={(e) => set(e.target.value)}>{options.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>;
-const Num = ({ label, value, set, min, max, step = 1 }: { label: string; value: number; set: (v: number) => void; min: number; max: number; step?: number }) => {
-  const [t, setT] = useState(String(value)); useEffect(() => setT(String(value)), [value]);
-  return <label>{label}<input type="number" min={min} max={max} step={step} value={t} onChange={(e) => { setT(e.target.value); const v = Number(e.target.value); if (e.target.value && v >= min && v <= max && (step < 1 || Number.isInteger(v))) set(v); }} onBlur={() => setT(String(value))} /></label>;
-};
-const Table = ({ head, rows, on, narrow }: { head: ReactNode[]; rows: ReactNode[][]; on?: (i: number) => boolean; narrow?: boolean }) => <div className="scroll"><table className={`grid ${narrow ? 'narrow' : ''}`}><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i} className={on?.(i) ? 'on' : ''}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
-const N = ({ children }: { children: ReactNode }) => <span className="n">{children}</span>;
 const sid = (s: Settings, d: DayData, lon: number) => norm360(s.zodiac === 'sidereal' ? lon : lon - d.ayanamsha);
 const clone = (c: ChartResult, src: Source): ChartResult => ({ ...c, points: src.points, cusps: src.cusps, asc: src.points.find((p) => p.key === 'asc')?.lon ?? null, mc: src.points.find((p) => p.key === 'mc')?.lon ?? null });
 
@@ -249,9 +244,10 @@ const VIEWS: Record<ToolKey, (p: V) => ReactNode> = {
   midpoints: Midpoints, trees: (p) => <Midpoints {...p} tree />, dial: DialTool, harmonics: Harmonics, patterns: Patterns, derived: Derived, balance: Balance, dominance: Dominance,
   dignities: day((p) => <Dignities {...p} />), lots: day((p) => <Lots {...p} />), firdar: day((p) => <Firdar {...p} />), dasha: day((p) => <Dasha {...p} />), vedic: day((p) => <Vedic {...p} />),
   declinations: Declinations, planes: Planes, stars: Stars, nodes: Nodes, uranian: Uranian, day: day((p) => <Day {...p} />), lunations: Lunations, eclipses: Eclipses, ephemeris: Ephemeris, dates: Dates,
+  aspectarium: Aspectarium, scan: AspectScan, midscan: MidpointScan, curves: Curves,
 };
 /** Tools that always use the natal chart, or none. */
-const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates'];
+const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves'];
 
 export function Tools({ sources, tool, setTool, ...p }: Props) {
   const [w, setW] = useState(0), [copied, setCopied] = useState(''), box = useRef<HTMLDivElement>(null);

@@ -24,7 +24,7 @@ const LAYOUT = [
 export type Id = string;
 export const ringId = (i: number, k: PointKey): Id => `${i}:${k}`;
 export type Network = 'cross' | 'own' | 'natal';
-type Line = Omit<Aspect, 'a' | 'b'> & { a: Id; b: Id };
+export type Line = Omit<Aspect, 'a' | 'b'> & { a: Id; b: Id };
 type Drag = { ring: number; key: PointKey; lon: number; snap: string | null; back: boolean };
 
 /** Pushes labels apart around the circle while keeping their order. */
@@ -50,10 +50,14 @@ export function spread(lons: number[], min: number): number[] {
 type Props = {
   chart: ChartResult; settings: Settings; dark: boolean; focus?: Id | null; onFocus?: (k: Id | null) => void; onHover?: (k: Id | null) => void;
   rings?: RingResult[]; network?: Network; onDrag?: (ring: number, key: PointKey, lon: number, back: boolean) => void;
+  /** Replaces the aspect lines chosen by `network`. */
+  draw?: Line[];
+  /** Points to highlight, for resonances and repetitions. */
+  marks?: Partial<Record<Id, 'resonance' | 'repetition'>>;
   caption?: string[]; svgRef?: Ref<SVGSVGElement>;
 };
 
-export function Wheel({ chart, settings, dark, focus = null, onFocus, onHover, rings = [], network = 'cross', onDrag, caption, svgRef }: Props) {
+export function Wheel({ chart, settings, dark, focus = null, onFocus, onHover, rings = [], network = 'cross', onDrag, draw, marks, caption, svgRef }: Props) {
   const R = LAYOUT[rings.length], natalOut = R.rings[0]?.inner ?? R.sign;
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragged = useRef(false);
@@ -69,12 +73,13 @@ export function Wheel({ chart, settings, dark, focus = null, onFocus, onHover, r
   const bodies = chart.points.filter((p) => p.key !== 'asc' && p.key !== 'mc');
   const shown = spread(bodies.map((p) => p.lon), (80 * R.size) / R.planet);
   const lon = Object.fromEntries([...chart.points.map((p) => [p.key, p.lon]), ...rings.flatMap((r, i) => r.points.map((p) => [ringId(i, p.key), p.lon]))]) as Record<Id, number>;
-  const all: Line[] = !rings.length || network === 'natal' ? chart.aspects
-    : rings.flatMap((r, i) => (network === 'own' ? r.own.map((a) => ({ ...a, a: ringId(i, a.a), b: ringId(i, a.b) })) : r.toNatal.map((a) => ({ ...a, a: ringId(i, a.a) }))));
+  const all: Line[] = draw ?? (!rings.length || network === 'natal' ? chart.aspects
+    : rings.flatMap((r, i) => (network === 'own' ? r.own.map((a) => ({ ...a, a: ringId(i, a.a), b: ringId(i, a.b) })) : r.toNatal.map((a) => ({ ...a, a: ringId(i, a.a) })))));
   const near = focus ? all.filter((a) => a.a === focus || a.b === focus) : [];
   // Between two wheels a conjunction can be drawn; within one wheel it is visible anyway.
   const lines = (focus ? near : settings.showAspects ? all : []).filter((a) => a.type !== 'conjunction');
   const lit = (id: Id) => !focus || focus === id || near.some((a) => a.a === id || a.b === id);
+  const disc = (id: Id) => { const m = marks?.[id]; return m ? { fill: m === 'repetition' ? pal.D : pal.H, fillOpacity: 0.35 } : { fill: pal.bg, fillOpacity: 0.01 }; };
   const name = (id: Id) => { const [r, k] = id.includes(':') ? id.split(':') : ['', id]; return `${pointLabel(k as PointKey)}${r ? ` (${rings[+r]?.method})` : ''}`; };
 
   const startDrag = (ring: number, key: PointKey, e: PointerEvent<SVGGElement>) => {
@@ -160,7 +165,7 @@ export function Wheel({ chart, settings, dark, focus = null, onFocus, onHover, r
             onMouseEnter={() => onHover?.(p.key)} onMouseLeave={() => onHover?.(null)} onClick={(e) => { e.stopPropagation(); onFocus?.(p.key); }}>
             <title>{`${pointLabel(p.key)} ${s.deg}°${String(s.min).padStart(2, '0')}′ ${signName(s.sign)}${retro ? ', retrograde' : ''}${p.house ? `, house ${p.house}` : ''}`}</title>
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={pal.line} strokeWidth={0.8} />
-            <circle cx={gx} cy={gy} r={15} fill={pal.bg} fillOpacity={0.01} />
+            <circle cx={gx} cy={gy} r={15} {...disc(p.key)} />
             <SvgGlyph k={p.key} x={gx} y={gy} size={R.size} color={focus === p.key ? pal.accent : pal.text} />
             <text x={dx} y={dy} fontSize={12} fontWeight={600} fill={pal.text} textAnchor="middle" dominantBaseline="central">{s.deg}°</text>
             {R.sec > 0 ? <text x={mx} y={my} fontSize={9.5} fill={pal.muted} textAnchor="middle" dominantBaseline="central">{String(s.min).padStart(2, '0')}′{retro ? 'R' : ''}</text>
@@ -181,7 +186,7 @@ export function Wheel({ chart, settings, dark, focus = null, onFocus, onHover, r
               onMouseEnter={() => onHover?.(id)} onMouseLeave={() => onHover?.(null)} onClick={(e) => { e.stopPropagation(); if (dragged.current) dragged.current = false; else onFocus?.(id); }}>
               <title>{`${name(id)} ${s.deg}°${String(s.min).padStart(2, '0')}′ ${signName(s.sign)}${retro ? ', retrograde' : ''}${p.natalHouse ? `, natal house ${p.natalHouse}` : ''}`}</title>
               <line {...seg(p.lon, out, out - 6)} stroke={col} strokeWidth={1.4} /><line {...seg(p.lon, L.inner, L.inner + 5)} stroke={col} strokeWidth={1.4} />
-              <circle cx={gx} cy={gy} r={13} fill={pal.bg} fillOpacity={0.01} />
+              <circle cx={gx} cy={gy} r={13} {...disc(id)} />
               <SvgGlyph k={p.key} x={gx} y={gy} size={21} color={col} />
               <text x={dx} y={dy} fontSize={10.5} fontWeight={600} fill={col} textAnchor="middle" dominantBaseline="central">{s.deg}°{retro ? 'R' : ''}</text>
             </g>
