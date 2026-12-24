@@ -12,7 +12,6 @@ import { Library } from './Library';
 import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
 import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
 import { Dialog } from './Dialog';
-import { Translate } from './Translate';
 import { Tools, hasTool, type Source, type ToolKey } from './Tools';
 import { Wheel, type Network } from './Wheel';
 
@@ -190,7 +189,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           <div className="brand"><i>◎</i><span>Astrology charts</span></div>
           <button className="btn primary new" onClick={() => setForm({ draft: null })} title="New chart (Alt+N)"><i>＋</i><span>New chart</span></button>
           <nav>{nav('chart', '◯', 'Chart')}{level >= 3 && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
-          <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name} data-raw>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
+          <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name}>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
           <div className="foot"><h4>Version</h4>{VERSIONS.map((v) => <button key={v.v} className={v.v === version ? 'on' : ''} aria-pressed={v.v === version} title={v.note} onClick={() => chooseVersion(v.v)}>{v.v}</button>)}
             <button onClick={() => setHelp(true)} title="Keyboard shortcuts (?)">Shortcuts</button>
             <a href="https://github.com/puneetnarayan/mastro_astrology" target="_blank" rel="noreferrer">Source code (AGPL)</a>
@@ -200,12 +199,12 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           {error && <p className="err banner" role="alert">{error} <button className="btn small" onClick={() => setError('')}>Dismiss</button></p>}
           {view === 'library' && <><h1>Open a chart</h1><Library databases={dbs} refreshDbs={refreshDbs} dbId={dbId} setDbId={setDbId} onOpen={open} onEdit={(c) => setForm({ draft: c })} onNew={() => setForm({ draft: null })}
             onDeleted={(id) => { setRecent((r) => r.filter((x) => x.id !== id)); if (cur?.id === id) setCur(sky()); }} /></>}
-          {view === 'tools' && cur && <><header className="top"><div><h1 data-raw>{cur.name}</h1><p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(relocate ?? cur.birth)}{when && <> · event date {whenText(when)}</>}</p></div></header>
+          {view === 'tools' && cur && <><header className="top"><div><h1>{cur.name}</h1><p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(relocate ?? cur.birth)}{when && <> · event date {whenText(when)}</>}</p></div></header>
             {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} level={level} set={set} birth={cur.birth} relocate={relocate} rings={extra} chartId={cur.id} name={cur.name} onGo={(jd, m = 'TR') => { goTo(m, jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
           {view === 'prefs' && <><h1>Preferences</h1><Preferences s={s} set={set} /></>}
           {view === 'chart' && cur && <>
             <header className="top">
-              <div><h1><span data-raw>{cur.name}</span>{cur.id === null && <small> not saved</small>}</h1>
+              <div><h1>{cur.name}{cur.id === null && <small> not saved</small>}</h1>
                 <p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(cur.birth)}{chart && <> · {chart.time.offsetLabel}</>}</p></div>
               <div className="bar">
                 <HouseSelect s={s} set={set} /><ZodiacSelect s={s} set={set} />
@@ -247,7 +246,6 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
         </main>
       </div>
       {cur && chart && <div className="paper"><Wheel chart={chart} settings={s} dark={false} caption={caption} svgRef={paper} rings={extra} network={network} /><Positions chart={chart} />{chart.cusps && <Houses chart={chart} />}<AspectList chart={chart} />{extra.map((r, i) => <section key={i}><h3>{titled(r)}</h3><RingPositions ring={r} index={i} /><CrossList ring={r} index={i} /></section>)}</div>}
-      <Translate lang={s.language} />
       {help && <Dialog title="Keyboard shortcuts" onClose={() => setHelp(false)}><table className="grid narrow"><tbody>{KEYS.map(([k, v]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}</tbody></table><p className="hint">The keys that change the date work on the chart page, with a dated wheel shown.</p></Dialog>}
       {form && <ChartForm key={form.draft?.id ?? 'new'} draft={form.draft} databases={dbs} defaultDb={dbId} settings={s} onClose={() => setForm(null)}
         onDone={(d, isSaved) => { setForm(null); if (isSaved) { setDbId(d.databaseId); void refreshDbs().catch(() => {}); } open(d); }} />}

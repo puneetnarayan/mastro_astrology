@@ -147,7 +147,6 @@ export const settingsSchema = z.object({
   fullHouseLines: z.boolean(),
   showAspects: z.boolean(),
   theme: z.enum(['auto', 'light', 'dark']),
-  language: z.enum(['en', 'fr']).default('en'),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -178,7 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
   home: null,
   forecast: { trConverse: false, spAngles: 'arc', spBija: false, spConverse: false, saConverse: false, tpType: 2, tpAngles: 'naibod', sdStep: 1, sdConverse: false, sdContinuous: false },
   resonance: { show: true, rule: 'any', force: false, natalOrb: 3, ringOrb: 3, repetitions: true, repOrb: 3, minMotion: 10 },
-  ascLeft: true, fullHouseLines: false, showAspects: true, theme: 'auto', language: 'en',
+  ascLeft: true, fullHouseLines: false, showAspects: true, theme: 'auto',
 };
 
 export type Point = {
