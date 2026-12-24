@@ -48,7 +48,7 @@ Lunations, eclipses, sunrise, horizontal positions and the Moon's phase are chec
 `tests/mastro.test.ts` compares results with the tables printed in the screenshots of Mastro's own guide:
 - The guide does not state the birth data of its examples, so the moment (and for Paris the place) was fitted to the printed values.
 - Annual directions, Firdar, dominance and Almuten agree in every row that was compared. Firdar dates can differ by a day.
-- Primary directions (semi-arc, in mundo): conjunctions, the Descendant and aspects among the Moon, Mercury, Mars and Jupiter agree within 0.02°. The other 13 rows shown (aspects with Venus or Saturn, and converse Jupiter to Mercury) do not, and we do not know Mastro's rule for them.
+- Primary directions (semi-arc, in mundo): conjunctions, the Descendant and aspects among the Moon, Mercury, Mars and Jupiter agree within 0.02°. The other 16 of the 26 rows shown (aspects with Venus or Saturn, and converse Jupiter to Mercury) do not, and we do not know Mastro's rule for them.
 - Naibod dates: Mastro places them before Ptolemy's, ours after. Ours is the usual key (0°59′08″ of arc for one year).
 - Lots: only the formula of Fortune, day and night, is confirmed.
 

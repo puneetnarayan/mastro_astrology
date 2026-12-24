@@ -22,7 +22,7 @@ describe("agreement with the tables in Mastro's guide", () => {
     const ours = new Set(r.hits.map((h) => `${day(h.jd, 1).slice(5, 10)} ${h.a} ${h.b}`)); expect(rows.filter((x) => !ours.has(x))).toEqual([]);
   });
   it('primary directions, semi-arc in mundo (page 31): conjunctions, the Descendant and these aspects', () => {
-    // The other 13 rows (all aspects with Venus or Saturn, except conjunctions, and Jupiter to Mercury, marked converse there) do not follow this formula.
+    // The other 16 of the 26 visible rows (all aspects with Venus or Saturn, except conjunctions, and Jupiter to Mercury, marked converse there) do not follow this formula.
     const c = computeChart(B, S), f = frameAt(c.time.jdUt, B.lat, B.lon, S), at = (k: PointKey) => { const p = c.points.find((x) => x.key === k)!; return { ra: p.ra, dec: p.dec }; };
     for (const [p, dir, a, q, x] of [['mercury', 'D', 120, 'mars', 11.282], ['mars', 'C', 120, 'mercury', 12.706], ['saturn', 'C', 0, 'sun', 13.288], ['sun', 'D', 0, 'saturn', 14.363], ['mars', 'C', 120, 'jupiter', 15.508], ['mars', 'D', 120, 'moon', 16.036], ['mars', 'C', 90, 'moon', 17.337], ['mercury', 'C', 45, 'moon', 17.507], ['moon', 'C', 120, 'mars', 17.611]] as [PointKey, string, number, PointKey, number][]) {
       const arcs = [a, -a].map((s) => directArc(at(p), at(q), f.armc, B.lat, 'semiarc', s)!).map((d) => (dir === 'C' ? norm360(-d) : d)); expect(Math.min(...arcs.map((d) => Math.abs(d - x))), `${p} ${a} ${q}`).toBeLessThan(0.02);
