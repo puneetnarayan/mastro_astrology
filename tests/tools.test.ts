@@ -15,7 +15,7 @@ const pt = (key: PointKey, lon: number): Point => ({ key, lon, lat: 0, ra: 0, de
 describe('dignities', () => {
   it('Egyptian terms fill every sign and give each planet its traditional total of years', () => {
     const sum: Record<string, number> = {};
-    for (const t of X.TERMS) { let p = 0; for (const x of t) { sum[x.ruler] = (sum[x.ruler] ?? 0) + x.end - p; p = x.end; } expect(p).toBe(30); expect(new Set(t.map((x) => x.ruler)).size).toBe(5); }
+    for (const t of X.TERMS.egyptian) { let p = 0; for (const x of t) { sum[x.ruler] = (sum[x.ruler] ?? 0) + x.end - p; p = x.end; } expect(p).toBe(30); expect(new Set(t.map((x) => x.ruler)).size).toBe(5); }
     expect(sum).toEqual({ saturn: 57, jupiter: 79, mars: 66, venus: 82, mercury: 76 });
   });
   it('faces run in Chaldean order from Mars to Mars', () => {
