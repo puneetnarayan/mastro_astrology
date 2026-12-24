@@ -13,10 +13,10 @@ import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
 import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
 import { Dialog } from './Dialog';
 import { Translate } from './Translate';
-import { Tools, isLater, type Source, type ToolKey } from './Tools';
+import { Tools, hasTool, type Source, type ToolKey } from './Tools';
 import { Wheel, type Network } from './Wheel';
 
-const VERSIONS = [{ v: 'v4.0', note: 'Phase 4: search and curves' }, { v: 'v3.0', note: 'Phase 3: tables and specialist tools' }, { v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
+const VERSIONS = [{ v: 'v5.0', note: 'Phase 5: interpretation and event questions' }, { v: 'v4.0', note: 'Phase 4: search and curves' }, { v: 'v3.0', note: 'Phase 3: tables and specialist tools' }, { v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
 const KEYS = [['?', 'This list'], ['Alt + N', 'New chart'], ['Alt + O', 'Open a chart'], ['Alt + C', 'Chart'], ['Alt + T', 'Tables and tools'], ['Alt + I', 'Keywords and synthesis'], ['Alt + P', 'Preferences'], ['← →', 'Date one step back or forward'], ['↑ ↓', 'Larger or smaller step'], ['H, Shift + H', 'One hour forward or back'], ['M, Shift + M', 'One minute forward or back'], ['N', 'Present moment'], ['Esc', 'Close a window']] as const;
 type View = 'chart' | 'tools' | 'library' | 'prefs';
 type Tab = 'positions' | 'houses' | 'grid' | 'aspects' | 'find' | 'primary' | 'return' | 'events';
@@ -44,7 +44,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   const [version, setVersion] = useState(VERSIONS[0].v);
   const [tool, setTool] = useState<ToolKey>('midpoints');
   const [help, setHelp] = useState(false);
-  const forecasting = version !== 'v1.0', searching = version === 'v4.0';
+  const forecasting = version !== 'v1.0', level = parseInt(version.slice(1));
   const [network, setNetwork] = useState<Network>('cross');
   const [wheel, setWheel] = useState(0);
   const [found, setFound] = useState('');
@@ -93,7 +93,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   }, []);
   const chooseVersion = (v: string) => {
     setVersion(v); setView('chart');
-    if (v !== 'v4.0' && isLater(tool)) setTool('midpoints');
+    if (!hasTool(parseInt(v.slice(1)), tool)) setTool('midpoints');
     if (v === 'v1.0') { setRings([]); setRelocate(null); setTab((x) => (x === 'houses' || x === 'grid' || x === 'aspects' ? x : 'positions')); }
   };
   const now = useCallback(() => { setWhen((w) => w && { ...w, jd: jdNow() }); setFound(''); }, []);
@@ -149,11 +149,11 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
       if (e.code === 'KeyO') { e.preventDefault(); setView('library'); }
       if (e.code === 'KeyC') { e.preventDefault(); setView('chart'); }
       if (e.code === 'KeyP') { e.preventDefault(); setView('prefs'); }
-      if (e.code === 'KeyT' && (searching || version === 'v3.0')) { e.preventDefault(); setView('tools'); }
-      if (e.code === 'KeyI' && searching) { e.preventDefault(); setTool('interpret'); setView('tools'); }
+      if (e.code === 'KeyT' && level >= 3) { e.preventDefault(); setView('tools'); }
+      if (e.code === 'KeyI' && level >= 5) { e.preventDefault(); setTool('interpret'); setView('tools'); }
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [move, now, searching, version]);
+  }, [move, now, level]);
 
   const dated = rings.some((r) => isDated(r.method));
   const method = `${HOUSE_SYSTEMS[s.houseSystem]} houses, ${s.zodiac === 'tropical' ? 'tropical' : `sidereal (${AYANAMSHAS[s.ayanamsha as keyof typeof AYANAMSHAS]})`}`;
@@ -189,7 +189,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
         <aside>
           <div className="brand"><i>◎</i><span>Astrology charts</span></div>
           <button className="btn primary new" onClick={() => setForm({ draft: null })} title="New chart (Alt+N)"><i>＋</i><span>New chart</span></button>
-          <nav>{nav('chart', '◯', 'Chart')}{(version === 'v3.0' || searching) && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
+          <nav>{nav('chart', '◯', 'Chart')}{level >= 3 && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
           <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name} data-raw>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
           <div className="foot"><h4>Version</h4>{VERSIONS.map((v) => <button key={v.v} className={v.v === version ? 'on' : ''} aria-pressed={v.v === version} title={v.note} onClick={() => chooseVersion(v.v)}>{v.v}</button>)}
             <button onClick={() => setHelp(true)} title="Keyboard shortcuts (?)">Shortcuts</button>
@@ -201,7 +201,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           {view === 'library' && <><h1>Open a chart</h1><Library databases={dbs} refreshDbs={refreshDbs} dbId={dbId} setDbId={setDbId} onOpen={open} onEdit={(c) => setForm({ draft: c })} onNew={() => setForm({ draft: null })}
             onDeleted={(id) => { setRecent((r) => r.filter((x) => x.id !== id)); if (cur?.id === id) setCur(sky()); }} /></>}
           {view === 'tools' && cur && <><header className="top"><div><h1 data-raw>{cur.name}</h1><p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(relocate ?? cur.birth)}{when && <> · event date {whenText(when)}</>}</p></div></header>
-            {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} searching={searching} set={set} birth={cur.birth} relocate={relocate} rings={extra} chartId={cur.id} name={cur.name} onGo={(jd, m = 'TR') => { goTo(m, jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
+            {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} level={level} set={set} birth={cur.birth} relocate={relocate} rings={extra} chartId={cur.id} name={cur.name} onGo={(jd, m = 'TR') => { goTo(m, jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
           {view === 'prefs' && <><h1>Preferences</h1><Preferences s={s} set={set} /></>}
           {view === 'chart' && cur && <>
             <header className="top">
