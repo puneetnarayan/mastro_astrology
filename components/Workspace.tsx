@@ -11,10 +11,11 @@ import { Events, FindDates, Primary, ReturnPanel } from './ForecastPanels';
 import { Library } from './Library';
 import { HouseSelect, Preferences, ZodiacSelect } from './Preferences';
 import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHouses, RingPositions } from './Tables';
+import { Tools, type Source, type ToolKey } from './Tools';
 import { Wheel, type Network } from './Wheel';
 
 const VERSIONS = [{ v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
-type View = 'chart' | 'library' | 'prefs';
+type View = 'chart' | 'tools' | 'library' | 'prefs';
 type Tab = 'positions' | 'houses' | 'grid' | 'aspects' | 'find' | 'primary' | 'return' | 'events';
 const detail = (r: RingResult) => (r.detail.endsWith(' UTC') ? `${fmtUtc(r.detail.slice(0, -4))} UTC` : r.detail);
 const titled = (r: RingResult) => [r.label, detail(r)].filter(Boolean).join(', ');
@@ -38,6 +39,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
   const [unit, setUnit] = useState<Unit>('day');
   const [playing, setPlaying] = useState(0);
   const [version, setVersion] = useState(VERSIONS[0].v);
+  const [tool, setTool] = useState<ToolKey>('midpoints');
   const forecasting = version !== 'v1.0';
   const [network, setNetwork] = useState<Network>('cross');
   const [wheel, setWheel] = useState(0);
@@ -161,6 +163,12 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
     } catch { setError('The image could not be created'); } finally { URL.revokeObjectURL(u); }
   };
 
+  const sources: Source[] = !cur || !chart || !when ? [] : [
+    { label: 'Natal', points: chart.points, cusps: chart.cusps, at: { ...placeOf(cur.birth), ...relocate, jd: chart.time.jdUt } },
+    ...extra.map((r, i): Source => {
+      const g = rings[i], at = g?.method === 'SY' ? placeOf(g.birth) : r.method === 'TR' || r.method === 'SR' ? placeOf(when as unknown as Birth) : { ...placeOf(cur.birth), ...relocate };
+      return { label: r.method + (r.method === 'SY' ? r.label.slice(9) : ''), points: r.points, cusps: r.cusps, at: r.jd === null ? null : { ...at, jd: r.jd } };
+    })];
   const show = hover ?? focus, sel = wheel > 0 && wheel <= extra.length ? extra[wheel - 1] : null, shared = { focus: show, onFocus: setFocus };
   const T = (id: Tab, children: string) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{children}</button>;
   const nav = (id: View, icon: string, label: string) => <button className={view === id ? 'on' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)} title={label}><i>{icon}</i><span>{label}</span></button>;
@@ -171,7 +179,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
         <aside>
           <div className="brand"><i>◎</i><span>Astrology charts</span></div>
           <button className="btn primary new" onClick={() => setForm({ draft: null })} title="New chart (Alt+N)"><i>＋</i><span>New chart</span></button>
-          <nav>{nav('chart', '◯', 'Chart')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
+          <nav>{nav('chart', '◯', 'Chart')}{forecasting && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
           <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name}>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
           <div className="foot"><h4>Version</h4>{VERSIONS.map((v) => <button key={v.v} className={v.v === version ? 'on' : ''} aria-pressed={v.v === version} title={v.note} onClick={() => chooseVersion(v.v)}>{v.v}</button>)}
             <a href="https://github.com/puneetnarayan/mastro_astrology" target="_blank" rel="noreferrer">Source code (AGPL)</a>
@@ -181,6 +189,8 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
           {error && <p className="err banner" role="alert">{error} <button className="btn small" onClick={() => setError('')}>Dismiss</button></p>}
           {view === 'library' && <><h1>Open a chart</h1><Library databases={dbs} refreshDbs={refreshDbs} dbId={dbId} setDbId={setDbId} onOpen={open} onEdit={(c) => setForm({ draft: c })} onNew={() => setForm({ draft: null })}
             onDeleted={(id) => { setRecent((r) => r.filter((x) => x.id !== id)); if (cur?.id === id) setCur(sky()); }} /></>}
+          {view === 'tools' && cur && <><header className="top"><div><h1>{cur.name}</h1><p>{birthDate(cur.birth)} {birthTime(cur.birth)} · {place(relocate ?? cur.birth)}{when && <> · event date {whenText(when)}</>}</p></div></header>
+            {chart && when && sources.length ? <Tools sources={sources} natal={chart} s={s} dark={dark} when={when} tool={tool} setTool={setTool} onGo={(jd) => { goTo('TR', jd); setView('chart'); }} /> : <p className="empty">Calculating…</p>}</>}
           {view === 'prefs' && <><h1>Preferences</h1><Preferences s={s} set={set} /></>}
           {view === 'chart' && cur && <>
             <header className="top">
