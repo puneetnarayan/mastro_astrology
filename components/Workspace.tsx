@@ -14,7 +14,7 @@ import { AspectGrid, AspectList, CrossGrid, CrossList, Houses, Positions, RingHo
 import { Tools, type Source, type ToolKey } from './Tools';
 import { Wheel, type Network } from './Wheel';
 
-const VERSIONS = [{ v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
+const VERSIONS = [{ v: 'v3.0', note: 'Phase 3: tables and specialist tools' }, { v: 'v2.0', note: 'Phase 2: forecasting' }, { v: 'v1.0', note: 'Phase 1: core charts only' }];
 type View = 'chart' | 'tools' | 'library' | 'prefs';
 type Tab = 'positions' | 'houses' | 'grid' | 'aspects' | 'find' | 'primary' | 'return' | 'events';
 const detail = (r: RingResult) => (r.detail.endsWith(' UTC') ? `${fmtUtc(r.detail.slice(0, -4))} UTC` : r.detail);
@@ -179,7 +179,7 @@ export function Workspace({ prefs, databases: dbs0, initial }: { prefs: Prefs; d
         <aside>
           <div className="brand"><i>◎</i><span>Astrology charts</span></div>
           <button className="btn primary new" onClick={() => setForm({ draft: null })} title="New chart (Alt+N)"><i>＋</i><span>New chart</span></button>
-          <nav>{nav('chart', '◯', 'Chart')}{forecasting && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
+          <nav>{nav('chart', '◯', 'Chart')}{version === 'v3.0' && nav('tools', '▦', 'Tables and tools')}{nav('library', '▤', 'Open a chart')}{nav('prefs', '⚙︎', 'Preferences')}</nav>
           <div className="recent"><h4>This session</h4>{recent.map((r, i) => <button key={r.id ?? `u${i}`} className={r === cur ? 'on' : ''} onClick={() => open(r)} title={r.name}>{r.name}{r.id ? '' : ' *'}</button>)}{!recent.length && <p>Charts you open appear here.</p>}</div>
           <div className="foot"><h4>Version</h4>{VERSIONS.map((v) => <button key={v.v} className={v.v === version ? 'on' : ''} aria-pressed={v.v === version} title={v.note} onClick={() => chooseVersion(v.v)}>{v.v}</button>)}
             <a href="https://github.com/puneetnarayan/mastro_astrology" target="_blank" rel="noreferrer">Source code (AGPL)</a>
