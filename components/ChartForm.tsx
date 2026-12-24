@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, parseCoord } from '@/lib/client';
 import { coord, fmtUtc } from '@/lib/format';
 import type { ChartResult, Birth, Settings } from '@/lib/astro/types';
 import type { ChartDb, SavedChart } from '@/lib/server/store';
 import type { City } from '@/lib/server/cities';
 import { Dialog } from './Dialog';
+import { PlaceInput, cityName } from './PlaceInput';
 
 export type Draft = Omit<SavedChart, 'id'> & { id: string | null };
 type F = {
@@ -47,22 +48,11 @@ export function ChartForm({ draft, databases, defaultDb, settings, onClose, onDo
 }) {
   const [f, setF] = useState(() => fromDraft(draft, defaultDb));
   const [exact, setExact] = useState(() => (draft ? { lat: coord(draft.birth.lat, 'N', 'S'), lon: coord(draft.birth.lon, 'E', 'W'), latV: draft.birth.lat, lonV: draft.birth.lon } : null));
-  const [cities, setCities] = useState<City[] | null>(null);
-  const [active, setActive] = useState(0);
   const [info, setInfo] = useState<{ ok?: ChartResult; error?: string }>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const typed = useRef(false);
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((x) => ({ ...x, [k]: v }));
   const txt = (k: 'day' | 'year' | 'hour' | 'minute' | 'second' | 'name' | 'lat' | 'lon' | 'offset' | 'source') => ({ value: f[k], onChange: (e: { target: { value: string } }) => set(k, e.target.value) });
-
-  useEffect(() => {
-    if (!typed.current || f.place.trim().length < 2) { setCities(null); return; }
-    const c = new AbortController(), t = setTimeout(() => {
-      api<City[]>(`/api/cities?q=${encodeURIComponent(f.place)}`, 'GET', undefined, c.signal).then((r) => { setCities(r); setActive(0); }).catch(() => {});
-    }, 180);
-    return () => { clearTimeout(t); c.abort(); };
-  }, [f.place]);
 
   const parsed = toBirth(f, exact), key = JSON.stringify(parsed);
   useEffect(() => {
@@ -76,10 +66,9 @@ export function ChartForm({ draft, databases, defaultDb, settings, onClose, onDo
   }, [key, settings]);
 
   const pick = (c: City) => {
-    typed.current = false; setCities(null);
     const lat = coord(c.lat, 'N', 'S'), lon = coord(c.lon, 'E', 'W');
     setExact({ lat, lon, latV: c.lat, lonV: c.lon });
-    setF((x) => ({ ...x, place: [c.name, c.region, c.country].filter(Boolean).join(', '), tz: c.tz, lat, lon }));
+    setF((x) => ({ ...x, place: cityName(c), tz: c.tz, lat, lon }));
   };
   const now = () => {
     const d = new Date();
@@ -113,19 +102,7 @@ export function ChartForm({ draft, databases, defaultDb, settings, onClose, onDo
           <input aria-label="Second" placeholder="SS" inputMode="numeric" size={2} disabled={!f.timeKnown} {...txt('second')} />
           <label className="chk"><input type="checkbox" checked={!f.timeKnown} onChange={(e) => set('timeKnown', !e.target.checked)} />Time unknown</label>
         </fieldset>
-        <div className="wide combo">
-          <label>Place<input role="combobox" aria-expanded={!!cities} aria-controls="cities" autoComplete="off" placeholder="Type a city, for example Springfield, IL" maxLength={120} value={f.place}
-            onChange={(e) => { typed.current = true; set('place', e.target.value); }}
-            onKeyDown={(e) => {
-              if (!cities?.length) return;
-              if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % cities.length); }
-              if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a + cities.length - 1) % cities.length); }
-              if (e.key === 'Enter') { e.preventDefault(); pick(cities[active]); }
-              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setCities(null); }
-            }} /></label>
-          {cities && <ul id="cities" role="listbox">{cities.length === 0 && <li className="none">No match. You can type the coordinates below.</li>}
-            {cities.map((c, i) => <li key={i} role="option" aria-selected={i === active} onMouseDown={(e) => { e.preventDefault(); pick(c); }}><b>{c.name}</b> {[c.region, c.country].filter(Boolean).join(', ')}<small>{coord(c.lat, 'N', 'S')} {coord(c.lon, 'E', 'W')}</small></li>)}</ul>}
-        </div>
+        <PlaceInput value={f.place} onType={(v) => set('place', v)} onPick={pick} none="No match. You can type the coordinates below." />
         <label>Latitude<input placeholder="28n39" {...txt('lat')} /></label>
         <label>Longitude<input placeholder="77e14" {...txt('lon')} /></label>
         <label>Time difference<select value={f.timeMode} onChange={(e) => set('timeMode', e.target.value as F['timeMode'])}>

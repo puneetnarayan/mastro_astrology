@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { api } from '@/lib/client';
-import { ASPECTS, ASPECT_KEYS, AYANAMSHAS, BODIES, BODY_KEYS, DEFAULT_SETTINGS, HOUSE_SYSTEMS, type HouseSystem, type Settings } from '@/lib/astro/types';
+import { ASPECTS, ASPECT_KEYS, AYANAMSHAS, BODIES, BODY_KEYS, DEFAULT_SETTINGS, HOUSE_SYSTEMS, METHODS, METHOD_KEYS, type HouseSystem, type Method, type Settings } from '@/lib/astro/types';
+import { MethodOptions } from './ForecastBar';
 import { Glyph } from './Glyph';
 
 const FACTORS = { fast: 'Fast: Sun, Moon, Mercury, Venus, asteroids, Black Moon, angles', mars: 'Mars', medium: 'Jupiter, Saturn, Nodes', slow: 'Slow: Uranus, Neptune, Pluto, Chiron, Pholus' } as const;
@@ -16,6 +17,9 @@ export function ZodiacSelect({ s, set }: { s: Settings; set: (p: Partial<Setting
 
 export function Preferences({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
   const chk = (k: 'vertex' | 'trueNode' | 'trueLilith' | 'ascLeft' | 'fullHouseLines' | 'showAspects', label: string) => <label className="chk"><input type="checkbox" checked={s[k]} onChange={(e) => set({ [k]: e.target.checked })} />{label}</label>;
+  const [setOf, setSetOf] = useState<'natal' | Method>('natal');
+  const orbs = setOf === 'natal' ? s.orbs : s.orbSets[setOf];
+  const setOrb = (k: (typeof ASPECT_KEYS)[number], v: Partial<{ show: boolean; orb: number }>) => { const n = { ...orbs, [k]: { ...orbs[k], ...v } }; set(setOf === 'natal' ? { orbs: n } : { orbSets: { ...s.orbSets, [setOf]: n } }); };
   const num = (v: string, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
   return (
     <section className="page prefs">
@@ -32,10 +36,11 @@ export function Preferences({ s, set }: { s: Settings; set: (p: Partial<Settings
         <div className="cols">{BODY_KEYS.map((k) => <label key={k} className="chk"><input type="checkbox" checked={s.bodies.includes(k)} onChange={(e) => set({ bodies: BODY_KEYS.filter((b) => (b === k ? e.target.checked : s.bodies.includes(b))) })} /><Glyph k={k} />{BODIES[k].label}</label>)}{chk('vertex', 'Vertex')}</div>
       </div>
       <div className="card"><h3>Aspects and orbs</h3>
+        <label>Orbs for<select value={setOf} onChange={(e) => setSetOf(e.target.value as 'natal' | Method)}><option value="natal">Natal chart</option>{METHOD_KEYS.map((m) => <option key={m} value={m}>{METHODS[m]} to natal</option>)}</select></label>
         <table className="grid narrow"><thead><tr><th>Show</th><th>Aspect</th><th>Angle</th><th>Orb (°)</th></tr></thead><tbody>{ASPECT_KEYS.map((k) => (
-          <tr key={k}><td className="c"><input type="checkbox" aria-label={`Show ${ASPECTS[k].label}`} checked={s.orbs[k].show} onChange={(e) => set({ orbs: { ...s.orbs, [k]: { ...s.orbs[k], show: e.target.checked } } })} /></td>
+          <tr key={k}><td className="c"><input type="checkbox" aria-label={`Show ${ASPECTS[k].label}`} checked={orbs[k].show} onChange={(e) => setOrb(k, { show: e.target.checked })} /></td>
             <td><span className={`nm asp-${ASPECTS[k].nature}`}><Glyph k={k} />{ASPECTS[k].label}</span></td><td className="n">{ASPECTS[k].angle}°</td>
-            <td><input type="number" aria-label={`${ASPECTS[k].label} orb`} min={0} max={15} step={0.5} value={s.orbs[k].orb} onChange={(e) => set({ orbs: { ...s.orbs, [k]: { ...s.orbs[k], orb: num(e.target.value, 15) } } })} /></td></tr>))}</tbody></table>
+            <td><input type="number" aria-label={`${ASPECTS[k].label} orb`} min={0} max={15} step={0.25} value={orbs[k].orb} onChange={(e) => setOrb(k, { orb: num(e.target.value, 15) })} /></td></tr>))}</tbody></table>
       </div>
       <div className="card"><h3>Orb method</h3>
         <label className="chk"><input type="radio" name="om" checked={s.orbMode === 'angle'} onChange={() => set({ orbMode: 'angle' })} />By aspect only</label>
@@ -43,6 +48,7 @@ export function Preferences({ s, set }: { s: Settings; set: (p: Partial<Settings
         {(Object.keys(FACTORS) as (keyof typeof FACTORS)[]).map((k) => <label key={k} className="row"><span>{FACTORS[k]}</span><input type="number" min={0} max={2} step={0.05} disabled={s.orbMode === 'angle'} value={s.factors[k]} onChange={(e) => set({ factors: { ...s.factors, [k]: num(e.target.value, 2) } })} /></label>)}
         <Password />
       </div>
+      <div className="card"><MethodOptions s={s} set={set} /></div>
     </section>
   );
 }

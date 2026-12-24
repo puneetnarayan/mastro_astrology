@@ -90,6 +90,29 @@ export const birthSchema = z.object({
 });
 export type Birth = z.infer<typeof birthSchema>;
 
+export const placeSchema = z.object({ place: z.string().trim().max(120), tz: z.string().max(64), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
+export type Place = z.infer<typeof placeSchema>;
+/** An instant (Julian day, UT) at a place. */
+export const momentSchema = placeSchema.extend({ jd: z.number().min(626000).max(2816800) });
+export type Moment = z.infer<typeof momentSchema>;
+
+export const METHODS = {
+  TR: 'Transits', SP: 'Secondary progressions', SA: 'Solar arc directions', TP: 'Tertiary progressions',
+  PF: 'Profections', SD: 'Symbolic directions', SR: 'Solar return', SY: 'Synastry',
+} as const;
+export type Method = keyof typeof METHODS;
+export const METHOD_KEYS = Object.keys(METHODS) as [Method, ...Method[]];
+/** Methods whose positions follow the event date. */
+export const DATED = ['TR', 'SP', 'SA', 'TP', 'PF', 'SD'] as const;
+export const isDated = (m: Method): m is (typeof DATED)[number] => (DATED as readonly string[]).includes(m);
+export const ringSchema = z.discriminatedUnion('method', [
+  z.object({ method: z.enum(DATED) }),
+  z.object({ method: z.literal('SR'), year: z.number().int().min(-2999).max(2999), precession: z.boolean() }),
+  z.object({ method: z.literal('SY'), name: z.string().max(120), birth: birthSchema }),
+]);
+export type Ring = z.infer<typeof ringSchema>;
+export const ringsSchema = z.array(ringSchema).max(2);
+
 const orbs = z.object(Object.fromEntries(ASPECT_KEYS.map((k) => [k, z.object({ show: z.boolean(), orb: z.number().min(0).max(15) })])) as
   Record<AspectKey, z.ZodObject<{ show: z.ZodBoolean; orb: z.ZodNumber }>>);
 
@@ -105,12 +128,37 @@ export const settingsSchema = z.object({
   orbMode: z.enum(['angle', 'planet']),
   factors: z.object({ fast: z.number().min(0).max(2), mars: z.number().min(0).max(2), medium: z.number().min(0).max(2), slow: z.number().min(0).max(2) }),
   orbs,
+  /** Orbs of each forecasting method towards the natal chart. */
+  orbSets: z.object(Object.fromEntries(METHOD_KEYS.map((m) => [m, orbs])) as Record<Method, typeof orbs>),
+  /** Default place for transits and returns; null means the birthplace. */
+  home: placeSchema.nullable(),
+  forecast: z.object({
+    trConverse: z.boolean(),
+    /** arc: solar arc added to the MC; sa: added to every angle; 361: angles of the progressed instant itself. */
+    spAngles: z.enum(['arc', 'naibod', 'sa', '361']), spBija: z.boolean(), spConverse: z.boolean(), saConverse: z.boolean(),
+    tpType: z.union([z.literal(1), z.literal(2)]), tpAngles: z.enum(['naibod', 'arc', '361']),
+    sdStep: z.number().min(0.01).max(30), sdConverse: z.boolean(), sdContinuous: z.boolean(),
+  }),
   ascLeft: z.boolean(),
   fullHouseLines: z.boolean(),
   showAspects: z.boolean(),
   theme: z.enum(['auto', 'light', 'dark']),
 });
 export type Settings = z.infer<typeof settingsSchema>;
+
+type Orbs = z.infer<typeof orbs>;
+const orbSet = (major: number, minor: number): Orbs => Object.fromEntries(ASPECT_KEYS.map((k) => {
+  const main = ASPECTS[k].angle % 60 === 0 || ASPECTS[k].angle === 90;
+  return [k, { show: main || k === 'semisquare' || k === 'sesquiquadrate' || k === 'quincunx', orb: main ? major : minor }];
+})) as Orbs;
+export const NAIBOD = 0.98564736;
+
+/** Primary directions. */
+export const PD_METHODS = { semiarc: 'Ptolemy (semi-arc)', pole: 'Placidus (under the pole)', regio: 'Regiomontanus' } as const;
+/** Degrees of arc per year of life. */
+export const PD_KEYS = { ptolemy: { label: 'Ptolemy (1°)', rate: 1 }, naibod: { label: 'Naibod (0°59′08″)', rate: NAIBOD }, cardan: { label: 'Cardan (0°59′12″)', rate: 59.2 / 60 } } as const;
+export type PdMethod = keyof typeof PD_METHODS;
+export type PdKey = keyof typeof PD_KEYS;
 
 export const DEFAULT_SETTINGS: Settings = {
   houseSystem: 'P', zodiac: 'tropical', ayanamsha: 1, trueNode: false, trueLilith: false,
@@ -121,6 +169,9 @@ export const DEFAULT_SETTINGS: Settings = {
     sextile: { show: true, orb: 5 }, quintile: { show: false, orb: 1.5 }, square: { show: true, orb: 7 }, trine: { show: true, orb: 7 },
     sesquiquadrate: { show: true, orb: 2 }, biquintile: { show: false, orb: 1.5 }, quincunx: { show: true, orb: 3 }, opposition: { show: true, orb: 8 },
   },
+  orbSets: { TR: orbSet(2, 1), SP: orbSet(1, 0.5), SA: orbSet(1, 0.5), TP: orbSet(1, 0.5), PF: orbSet(1, 0.5), SD: orbSet(1, 0.5), SR: orbSet(3, 1), SY: orbSet(5, 1.5) },
+  home: null,
+  forecast: { trConverse: false, spAngles: 'arc', spBija: false, spConverse: false, saConverse: false, tpType: 2, tpAngles: 'naibod', sdStep: 1, sdConverse: false, sdContinuous: false },
   ascLeft: true, fullHouseLines: false, showAspects: true, theme: 'auto',
 };
 
@@ -137,6 +188,19 @@ export type ChartResult = {
   time: TimeInfo; points: Point[]; cusps: number[] | null; asc: number | null; mc: number | null;
   siderealTime: number; ayanamsha: number | null; aspects: Aspect[]; warnings: string[];
 };
+
+export type RingPoint = Point & { natalHouse: number | null };
+export type RingResult = {
+  method: Method; label: string;
+  /** What was calculated: progression date, arc, or return moment. */
+  detail: string; jd: number | null; arc: number | null;
+  points: RingPoint[]; cusps: number[] | null;
+  /** `a` is a point of this wheel, `b` a natal point. */
+  toNatal: Aspect[];
+  /** Aspects inside this wheel. */
+  own: Aspect[]; warnings: string[];
+};
+export type ForecastResult = { natal: ChartResult; rings: RingResult[]; age: number };
 
 export const norm360 = (x: number) => ((x % 360) + 360) % 360;
 /** Shortest signed arc from a to b, in (-180, 180]. */

@@ -22,4 +22,4 @@ export function hms(h: number) { const t = Math.round(h * 3600) % 86400; return 
 export const coord = (v: number, pos: string, neg: string) => {
   const t = Math.round(Math.abs(v) * 60); return `${Math.floor(t / 60)}°${p2(t % 60)}′${v < 0 ? neg : pos}`;
 };
-export const place = (b: Birth) => `${b.place ? b.place + ' ' : ''}(${coord(b.lat, 'N', 'S')}, ${coord(b.lon, 'E', 'W')})`;
+export const place = (b: Pick<Birth, 'place' | 'lat' | 'lon'>) => `${b.place ? b.place + ' ' : ''}(${coord(b.lat, 'N', 'S')}, ${coord(b.lon, 'E', 'W')})`;
