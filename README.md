@@ -25,7 +25,7 @@ npm run cities && npm run migrate && npm run dev
 The account is created at `/setup#CODE`, where the SHA-256 hash of `CODE` is a row in `setup_code`. It works once.
 
 ## Deployment
-Only `main` deploys, always to production. Previews are off in `vercel.json` and in the Vercel project. Database migrations run at the end of each production build.
+Only `main` deploys, always to production. Previews are disabled in the Vercel project settings, and `ignoreCommand` in `vercel.json` skips any build that is not production. `/api/health` reports whether a deployment works. Database migrations run at the end of each production build.
 
 ## Licences
 - This project: AGPL-3.0-or-later (required by Swiss Ephemeris)
