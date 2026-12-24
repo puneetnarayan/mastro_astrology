@@ -22,13 +22,15 @@ export const TOOLS = {
   Calendar: { lunations: 'Lunations', eclipses: 'Eclipses', ephemeris: 'Ephemeris', dates: 'Date conversion' },
   'Search and curves': { aspectarium: 'Dynamic aspectarium', scan: 'Aspect scan', midscan: 'Transiting midpoints', curves: 'Forecast curves' },
 } as const;
+/** Tools added in v4.0. */
+export const SEARCH_GROUP = 'Search and curves';
 type K<T> = T extends unknown ? keyof T : never;
 export type ToolKey = K<(typeof TOOLS)[keyof typeof TOOLS]>;
 /** A chart to analyse. `at` is missing for wheels that are not a moment in the sky, such as solar arc. */
 export type Source = { label: string; points: Point[]; cusps: number[] | null; at: Moment | null };
-type Props = { sources: Source[]; natal: ChartResult; s: Settings; dark: boolean; when: Moment; tool: ToolKey; setTool: (t: ToolKey) => void; onGo: (jd: number, m?: Method) => void;
+type Props = { sources: Source[]; natal: ChartResult; s: Settings; dark: boolean; when: Moment; tool: ToolKey; setTool: (t: ToolKey) => void; searching: boolean; onGo: (jd: number, m?: Method) => void;
   set: (p: Partial<Settings>) => void; birth: Birth; relocate: Place | null; rings: RingResult[]; chartId: string | null; name: string };
-export type V = Omit<Props, 'sources' | 'tool' | 'setTool'> & { src: Source; first: Source };
+export type V = Omit<Props, 'sources' | 'tool' | 'setTool' | 'searching'> & { src: Source; first: Source };
 
 const NO_TIME = 'This needs a birth time.', NO_SKY = 'This wheel is not a moment in the sky. Choose the natal chart or a transit, progression, return or synastry wheel.';
 function useTool<T>(at: Moment | null, s: Settings, tool: object): { data: T | null; error: string } {
@@ -249,7 +251,7 @@ const VIEWS: Record<ToolKey, (p: V) => ReactNode> = {
 /** Tools that always use the natal chart, or none. */
 const NATAL_ONLY: ToolKey[] = ['firdar', 'dasha', 'lunations', 'eclipses', 'ephemeris', 'dates', 'aspectarium', 'scan', 'midscan', 'curves'];
 
-export function Tools({ sources, tool, setTool, ...p }: Props) {
+export function Tools({ sources, tool, setTool, searching, ...p }: Props) {
   const [w, setW] = useState(0), [copied, setCopied] = useState(''), box = useRef<HTMLDivElement>(null);
   const fixed = NATAL_ONLY.includes(tool), src = sources[fixed ? 0 : w] ?? sources[0], View = VIEWS[tool], name = Object.values(TOOLS).map((g) => (g as Record<string, string>)[tool]).find(Boolean);
   useEffect(() => setCopied(''), [tool]);
@@ -257,7 +259,7 @@ export function Tools({ sources, tool, setTool, ...p }: Props) {
   const copy = async () => { const t = [...box.current!.querySelectorAll('table')].map((x) => [...x.rows].map((r) => [...r.cells].map((c) => c.textContent!.trim().replace(/\s+/g, ' ')).join('\t')).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(t); setCopied('Copied'); } catch { setCopied('Copying was blocked by the browser'); } };
   return (
     <div className="tools">
-      <nav className="card toolnav" aria-label="Tools">{Object.entries(TOOLS).map(([g, l]) => <div key={g}><h4>{g}</h4>{Object.entries(l).map(([k, v]) => <button key={k} className={tool === k ? 'on' : ''} aria-current={tool === k ? 'true' : undefined} onClick={() => setTool(k as ToolKey)}>{v}</button>)}</div>)}</nav>
+      <nav className="card toolnav" aria-label="Tools">{Object.entries(TOOLS).filter(([g]) => searching || g !== SEARCH_GROUP).map(([g, l]) => <div key={g}><h4>{g}</h4>{Object.entries(l).map(([k, v]) => <button key={k} className={tool === k ? 'on' : ''} aria-current={tool === k ? 'true' : undefined} onClick={() => setTool(k as ToolKey)}>{v}</button>)}</div>)}</nav>
       <section className="card tool" ref={box}>
         <div className="bar"><h2 className="grow">{name}</h2>{!fixed && sources.length > 1 && <div className="seg" role="group" aria-label="Wheel analysed">{sources.map((x, i) => <button key={i} className="btn small" aria-pressed={src === x} onClick={() => setW(i)}>{x.label}</button>)}</div>}<span role="status">{copied}</span><button className="btn small" onClick={() => void copy()}>Copy tables</button></div>
         <View key={tool} {...p} src={src} first={sources[0]} />
